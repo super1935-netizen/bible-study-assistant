@@ -38,6 +38,28 @@ export function loadKeywords(): Promise<Record<string, Keyword>> {
   return kwPromise;
 }
 
+const kwShardCache = new Map<string, Promise<Record<string, Keyword>>>();
+let kwIndex: Promise<Set<string>> | null = null;
+/** 나머지 모든 낱말의 짧은 풀이: Strong 번호 앞 세 자리별 파일에서 필요한 것만 불러온다 */
+export async function loadShortKeywords(strongs: string[]): Promise<Record<string, Keyword>> {
+  kwIndex ??= fetch(`${base}data/kw/index.json`).then((r) => (r.ok ? r.json() : [])).then((a: string[]) => new Set(a)).catch(() => new Set<string>());
+  const have = await kwIndex;
+  const keys = [...new Set(strongs.map((s) => s.slice(0, 3)))].filter((k) => have.has(k));
+  const parts = await Promise.all(keys.map((k) => {
+    let p = kwShardCache.get(k);
+    if (!p) {
+      p = fetch(`${base}data/kw/${k}.json`).then((r) => {
+        if (!r.ok) throw new Error("낱말 풀이를 불러오지 못했습니다");
+        return r.json();
+      });
+      p.catch(() => kwShardCache.delete(k));
+      kwShardCache.set(k, p);
+    }
+    return p.catch(() => ({}));
+  }));
+  return Object.assign({}, ...parts);
+}
+
 const mhCache = new Map<string, Promise<Commentary>>();
 export function loadCommentary(b: number, c: number): Promise<Commentary> {
   const k = `${b}/${c}`;

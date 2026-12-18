@@ -35,6 +35,8 @@ STRONG_LEMMA_FIX = {
     ("H0056", "luceo"): "lugeo", ("G2246", "solus"): "sol", ("H0983", "securis"): "securus",
     ("H6833", "avus"): "avis", ("H6833", "aveo"): "avis", ("H1280", "serus"): "sera", ("H1516", "vallum"): "vallis",
 }
+# 음역이 비어 있거나 자음 하나뿐인 접두사 항목
+TL_FIX = {"H9008": "ha"}
 # 짝짓기에서 자주 끼어드는 기능어(원어 낱말의 번역이 아님)
 LATIN_SKIP = set(
     "quisque unusquisque iste ita iuxta apud mecum quis quilibet aut sic similiter dum ideo statim contra "
@@ -122,9 +124,9 @@ def make_entry(strong, ko, meaning, ctx):
     return {
         "id": "m-" + strong.lower(),
         "ko": ko,
-        "orig": e["lemma"],
+        "orig": e["lemma"].lstrip("/"),  # 접두사 항목은 앞에 '/'가 붙어 있다
         "tr": "",
-        "tl": e.get("tr", ""),
+        "tl": TL_FIX.get(strong, e.get("tr", "")),
         "lang": "he" if hebrew else "grc",
         "la": " · ".join(l for l, _ in picks),
         "src": H if hebrew else G,
@@ -169,7 +171,11 @@ def short_rows():
                     continue
                 assert len(parts) in (2, 3), (f, line[:40])
                 if len(parts) == 2:  # 드물게 나오는 낱말: 우리말 뜻만 적는다
-                    parts.append(f"‘{parts[1]}’입니다.")
+                    ko = parts[1].replace(" · ", ", ")
+                    if ko.endswith("(아람어)"):
+                        parts.append(f"아람어 ‘{ko[:-5]}’입니다.")
+                    else:
+                        parts.append(f"‘{ko}’입니다.")
                 rows.append(parts)
     return rows
 

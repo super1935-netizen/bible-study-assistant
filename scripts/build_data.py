@@ -586,8 +586,7 @@ for b in BOOKS:
                 json.dump(MH[(idx, c)], fh, ensure_ascii=False, separators=(",", ":"))
 with open(f"{OUT}/books.json", "w", encoding="utf-8") as fh:
     json.dump(index, fh, ensure_ascii=False, separators=(",", ":"))
-from keywords_ko import build as build_keywords
-with open(f"{OUT}/keywords.json", "w", encoding="utf-8") as fh:
-    json.dump(build_keywords(OUT), fh, ensure_ascii=False, separators=(",", ":"))
+from make_keywords import make as make_keywords
+make_keywords(OUT)
 print("태그는 있으나 인물·지명 항목을 못 찾은 수:", len(TAGMISS), "종류", len({t for t, _ in TAGMISS}), sorted({t for t, _ in TAGMISS})[:40])
 print("완료")

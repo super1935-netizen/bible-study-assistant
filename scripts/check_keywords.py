@@ -1,9 +1,10 @@
-"""간추린 핵심 단어 풀이(keywords_more.tsv)에 인용한 구절을 검사한다.
+"""간추린 핵심 단어 풀이(keywords_more.tsv)와 짧은 낱말 풀이(kw_short/*.tsv)에 인용한 구절을 검사한다.
 
 뜻풀이 문장에 '창 2:7'처럼 적은 구절마다, 그 절의 원문에 해당 Strong 번호의 낱말이 실제로 있는지 본다.
 '다른 낱말'이라고 일부러 견주어 적은 구절은 목록에 나오므로 눈으로 확인한다.
 사용법: python3 scripts/check_keywords.py public/data
 """
+import glob
 import json
 import os
 import re
@@ -26,10 +27,12 @@ def verse(b, c, v):
 
 
 n = bad = 0
-for line in open(os.path.join(HERE, "keywords_more.tsv"), encoding="utf-8"):
-    if not line.strip():
+files = [os.path.join(HERE, "keywords_more.tsv")] + sorted(glob.glob(os.path.join(HERE, "kw_short", "[0-9]*.tsv")))
+for line in (l for f in files for l in open(f, encoding="utf-8")):
+    parts = line.rstrip("\n").split("\t")
+    if len(parts) < 3:  # 우리말 뜻만 적은 줄에는 인용이 없다
         continue
-    strong, ko, meaning = line.rstrip("\n").split("\t")
+    strong, ko, meaning = parts
     for m in pat.finditer(meaning):
         n += 1
         x = verse(AB[m.group(1)], int(m.group(2)), int(m.group(3)))

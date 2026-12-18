@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Book, Chapter, LatinEntry, LexEntry, Verse, Word } from "../types";
-import { loadKeywords, type Keyword } from "../data";
+import { loadKeywords, loadShortKeywords, type Keyword } from "../data";
 import { describeError, explainWord, getApiKey, uncitedLines } from "../ai";
 import Markdown from "./Markdown";
 import { SourceNote, SRC } from "./Sources";
@@ -15,12 +15,21 @@ function LatinWithKo({ text }: { text: string }) {
 /** 이 절에 나오는 핵심 단어(직접 정리한 우리말 단어 연구) */
 export function KeywordCards({ verse }: { verse: Verse }) {
   const [kw, setKw] = useState<Record<string, Keyword> | null>(null);
+  const [extra, setExtra] = useState<Record<string, Keyword>>({});
   useEffect(() => { loadKeywords().then(setKw).catch(() => setKw({})); }, []);
+  useEffect(() => {
+    if (!kw) return;
+    let live = true;
+    const missing = verse.w.map((w) => w[3].slice(0, 5)).filter((s) => !kw[s]);
+    setExtra({});
+    if (missing.length) loadShortKeywords(missing).then((x) => { if (live) setExtra(x); });
+    return () => { live = false; };
+  }, [kw, verse]);
   if (!kw) return null;
   const seen = new Set<string>();
   const found: [Word, Keyword][] = [];
   for (const w of verse.w) {
-    const k = kw[w[3].slice(0, 5)];
+    const k = kw[w[3].slice(0, 5)] ?? extra[w[3].slice(0, 5)];
     if (k && !seen.has(k.id)) { seen.add(k.id); found.push([w, k]); }
   }
   if (!found.length) return null;
@@ -32,7 +41,7 @@ export function KeywordCards({ verse }: { verse: Verse }) {
       {full.map(([w, k]) => <KeywordCard key={k.id} w={w} k={k} />)}
       {brief.length > 0 && (
         <div className="kw-brief-list">
-          <p className="muted small">자주 나오는 낱말 {brief.length}개 · 누르면 간추린 풀이가 펼쳐집니다</p>
+          <p className="muted small">이 절의 낱말 {brief.length}개 · 누르면 간추린 풀이가 펼쳐집니다</p>
           {brief.map(([w, k]) => (
             <details key={k.id} className="card kw kw-brief">
               <summary><KeywordHead k={k} /></summary>
