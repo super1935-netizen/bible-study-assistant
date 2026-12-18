@@ -81,51 +81,115 @@ def scan(data_dir):
     return occ, lat, first, lex
 
 
+def pick_latin(strong, n, lat):
+    """불가타 라틴어 짝 고르기. 드물게 나오는 낱말(5번 이하)은 한 번 짝지어진 것도 절반 이상이면 보여 준다."""
+    tot = sum(lat[strong].values()) or 1
+    rare = n <= 5
+    picks = []
+    for l, c in lat[strong].most_common(8):
+        if l in LATIN_SKIP:
+            continue
+        if rare:
+            if c / tot < 0.5:
+                continue
+        elif c < 3 or c / tot < 0.08:
+            continue
+        if l == "sum" and strong not in ("H1961", "G1510", "G1096"):  # '있다'가 아닌 낱말에 끼어든 sum
+            continue
+        picks.append((l, c))
+        if len(picks) == (1 if rare else 3):
+            break
+    return picks
+
+
+def make_entry(strong, ko, meaning, ctx):
+    books, lko, (occ, lat, first, lex) = ctx
+    e = lex[strong]
+    hebrew = strong.startswith("H")
+    n = occ[strong]
+    picks = pick_latin(strong, n, lat)
+    if picks:
+        parts = [f"{l} ‘{lko[l]}’({c}번)" if l in lko else f"{l}({c}번)" for l, c in picks]
+        word = "주로 " if len(picks) > 1 or n > 5 else ""
+        latin = (f"불가타는 이 말을 {word}" + ", ".join(parts) + "으로 옮겼습니다. "
+                 "횟수는 원어 낱말과 라틴어 낱말을 자동으로 짝지어 센 것이라 실제와 조금 다를 수 있습니다.")
+    else:
+        latin = "이 말에 자동으로 짝지어진 라틴어 낱말이 없습니다. 대조 탭에서 불가타 절 전체를 보세요."
+    where = sorted(first[strong].items())[:4]
+    refs = " · ".join(f"{books[b]} {c}:{v}" for b, (c, v) in where)
+    more = " 등" if len(first[strong]) > 4 else ""
+    note = " (책마다 처음 나오는 곳)" if len(first[strong]) > 1 else ""
+    return {
+        "id": "m-" + strong.lower(),
+        "ko": ko,
+        "orig": e["lemma"],
+        "tr": "",
+        "tl": e.get("tr", ""),
+        "lang": "he" if hebrew else "grc",
+        "la": " · ".join(l for l, _ in picks),
+        "src": H if hebrew else G,
+        "brief": True,
+        "body": [
+            ["원어의 뜻", f"{meaning} 성경 원문에 {n}번 나옵니다."],
+            ["라틴어(불가타)", latin],
+            ["나오는 곳", f"{refs}{more}{note}"],
+        ],
+    }
+
+
+_CTX = {}
+
+
+def context(data_dir):
+    if data_dir not in _CTX:
+        books = {x["i"]: x["ab"] for x in json.load(open(os.path.join(data_dir, "books.json"), encoding="utf-8"))}
+        _CTX[data_dir] = (books, dict(read_tsv("latin_ko.tsv", 2)), scan(data_dir))
+    return _CTX[data_dir]
+
+
 def build_more(data_dir, skip=()):
-    books = {x["i"]: x["ab"] for x in json.load(open(os.path.join(data_dir, "books.json"), encoding="utf-8"))}
-    rows = read_tsv("keywords_more.tsv", 3)
-    lko = dict(read_tsv("latin_ko.tsv", 2))
-    occ, lat, first, lex = scan(data_dir)
+    ctx = context(data_dir)
+    lex = ctx[2][3]
     out = {}
-    for strong, ko, meaning in rows:
+    for strong, ko, meaning in read_tsv("keywords_more.tsv", 3):
         if strong in skip or strong not in lex:
             continue
-        e = lex[strong]
-        hebrew = strong.startswith("H")
-        n = occ[strong]
-        tot = sum(lat[strong].values()) or 1
-        picks = []
-        for l, c in lat[strong].most_common(8):
-            if l in LATIN_SKIP or c < 3 or c / tot < 0.08:
-                continue
-            if l == "sum" and strong not in ("H1961", "G1510", "G1096"):  # '있다'가 아닌 낱말에 끼어든 sum
-                continue
-            picks.append((l, c))
-            if len(picks) == 3:
-                break
-        if picks:
-            parts = [f"{l} ‘{lko[l]}’({c}번)" if l in lko else f"{l}({c}번)" for l, c in picks]
-            latin = ("불가타는 이 말을 주로 " + ", ".join(parts) + "으로 옮겼습니다. "
-                     "횟수는 원어 낱말과 라틴어 낱말을 자동으로 짝지어 센 것이라 실제와 조금 다를 수 있습니다.")
-        else:
-            latin = "이 말에 자동으로 짝지어진 라틴어 낱말이 없습니다. 대조 탭에서 불가타 절 전체를 보세요."
-        where = sorted(first[strong].items())[:4]
-        refs = " · ".join(f"{books[b]} {c}:{v}" for b, (c, v) in where)
-        more = " 등" if len(first[strong]) > 4 else ""
-        out[strong] = {
-            "id": "m-" + strong.lower(),
-            "ko": ko,
-            "orig": e["lemma"],
-            "tr": "",
-            "tl": e.get("tr", ""),
-            "lang": "he" if hebrew else "grc",
-            "la": " · ".join(l for l, _ in picks),
-            "src": H if hebrew else G,
-            "brief": True,
-            "body": [
-                ["원어의 뜻", f"{meaning} 성경 원문에 {n}번 나옵니다."],
-                ["라틴어(불가타)", latin],
-                ["나오는 곳", f"{refs}{more} (책마다 처음 나오는 곳)"],
-            ],
-        }
+        out[strong] = make_entry(strong, ko, meaning, ctx)
     return out
+
+
+def short_rows():
+    """kw_short/*.tsv: 나머지 모든 낱말의 짧은 풀이 (strong, 우리말 제목, 뜻 한두 문장)"""
+    rows = []
+    for f in sorted(glob.glob(os.path.join(HERE, "kw_short", "[0-9]*.tsv"))):
+        with open(f, encoding="utf-8") as fh:
+            for line in fh:
+                parts = line.rstrip("\n").split("\t")
+                if not line.strip():
+                    continue
+                assert len(parts) in (2, 3), (f, line[:40])
+                if len(parts) == 2:  # 드물게 나오는 낱말: 우리말 뜻만 적는다
+                    parts.append(f"‘{parts[1]}’입니다.")
+                rows.append(parts)
+    return rows
+
+
+def build_short(data_dir, skip=()):
+    """짧은 풀이를 Strong 번호 앞 세 자리별 파일(data/kw/H12.json 등)로 나누어 쓴다. 절에 나오는 낱말 것만 불러온다."""
+    ctx = context(data_dir)
+    lex = ctx[2][3]
+    shards = collections.defaultdict(dict)
+    for strong, ko, meaning in short_rows():
+        if strong in skip or strong not in lex:
+            continue
+        shards[strong[:3]][strong] = make_entry(strong, ko, meaning, ctx)
+    out_dir = os.path.join(data_dir, "kw")
+    os.makedirs(out_dir, exist_ok=True)
+    for f in glob.glob(os.path.join(out_dir, "*.json")):
+        os.remove(f)
+    for k, v in shards.items():
+        with open(os.path.join(out_dir, f"{k}.json"), "w", encoding="utf-8") as fh:
+            json.dump(v, fh, ensure_ascii=False, separators=(",", ":"))
+    with open(os.path.join(out_dir, "index.json"), "w", encoding="utf-8") as fh:
+        json.dump(sorted(shards), fh)
+    return sum(len(v) for v in shards.values())
