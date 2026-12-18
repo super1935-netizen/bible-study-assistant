@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Book, Chapter, Entity, Pos, Verse } from "../types";
 import { describeMorph, eraKo } from "../morph";
-import { loadKeywordsFor, loadKoGloss, refKeyToPos, type Keyword, type KoGloss } from "../data";
+import { loadKeywordIndex, loadKeywordsFor, loadKoGloss, refKeyToPos, type Keyword, type KoGloss } from "../data";
 import { hangulOnly, koGlossFor, matchScore } from "../wordmatch";
 import { KoGlossCard } from "./KoGlossCard";
+import { analyze, buildLexicon, type Analysis } from "../korean";
 import { collectSources, describeError, getApiKey, summarize, uncitedLines, type Source } from "../ai";
 import Markdown from "./Markdown";
 import { SourceNote, SRC } from "./Sources";
@@ -167,11 +168,22 @@ function Refs({ ch, verse, onGo }: { ch: Chapter; verse: Verse; onGo: (p: Pos) =
   );
 }
 
+/** 조사·어미를 떼어 볼 때 맞춰 보는 우리말 낱말 목록 (원어 풀이의 우리말 뜻 + 옛말·한자어 표제어) */
+let lexicon: Promise<Set<string>> | null = null;
+function loadLexicon() {
+  lexicon ??= Promise.all([loadKeywordIndex(), loadKoGloss()]).then(([rows, ko]) => buildLexicon(rows.map((r) => r[1]), ko.map((g) => g.h)));
+  lexicon.catch(() => { lexicon = null; });
+  return lexicon;
+}
+
 /** 본문의 낱말을 눌렀을 때: 이 절의 원어 가운데 우리말 뜻이 맞는 것을 찾아 보여 준다 */
 function WordPick({ word, ch, verse, onClose, onMore, onBg }: { word: string; ch: Chapter; verse: Verse; onClose: () => void; onMore: () => void; onBg: () => void }) {
   const kw = useVerseKeywords(verse);
   const [chosen, setChosen] = useState<string | null>(null);
   const clean = hangulOnly(word);
+  const [lex, setLex] = useState<Set<string> | null>(null);
+  useEffect(() => { loadLexicon().then(setLex).catch(() => setLex(new Set())); }, []);
+  const an: Analysis | null = useMemo(() => (lex ? analyze(clean, lex) : null), [lex, clean]);
   const ents = verse.e.map((id) => ch.ents[id]).filter((e) => e?.ko && clean.startsWith(hangulOnly(e.ko)));
   const items: { w: Verse["w"][number]; k: Keyword; s: number }[] = [];
   if (kw) {
@@ -180,7 +192,8 @@ function WordPick({ word, ch, verse, onClose, onMore, onBg }: { word: string; ch
       const k = kw[w[3].slice(0, 5)];
       if (!k || seen.has(k.id)) continue;
       seen.add(k.id);
-      items.push({ w, k, s: matchScore(clean, k.ko) });
+      const sc = Math.max(matchScore(clean, k.ko), an && an.kind !== "그대로" ? Math.max(matchScore(an.stem, k.ko), matchScore(an.base, k.ko)) : 0);
+      items.push({ w, k, s: sc });
     }
   }
   const best = Math.max(0, ...items.map((x) => x.s));
@@ -188,18 +201,42 @@ function WordPick({ word, ch, verse, onClose, onMore, onBg }: { word: string; ch
   const shown = chosen ? items.filter((x) => x.k.id === chosen) : hits;
   const [koList, setKoList] = useState<KoGloss[] | null>(null);
   useEffect(() => { loadKoGloss().then(setKoList).catch(() => setKoList([])); }, []);
-  const koHit = useMemo(() => (koList ? koGlossFor(clean, koList) : null), [koList, clean]);
-  const koFound = !!koHit && (koHit.words.length > 0 || !!koHit.end);
+  // 옛말·한자어 풀이: 누른 꼴 그대로 → 떼어 낸 줄기 → 기본형 순서로 찾는다. 말끝(어미) 풀이는 따로 한 줄로 보인다
+  const koHit = useMemo(() => {
+    if (!koList) return null;
+    const direct = koGlossFor(clean, koList);
+    let words = direct.words;
+    if (!words.length && an && an.kind !== "그대로") {
+      for (const x of [an.stem, an.base]) {
+        words = koGlossFor(x, koList).words;
+        if (words.length) break;
+      }
+    }
+    return { words, end: direct.end };
+  }, [koList, clean, an]);
+  const koFound = !!koHit && koHit.words.length > 0;
+  const showBase = !!an && an.kind !== "그대로" && !!an.removed;
+  const shownBase = an ? (an.kind === "부사" ? an.stem : an.base) : "";
   return (
     <section className="word-pick" aria-label={`‘${word}’의 뜻`}>
       <header>
         <strong>‘{word}’</strong>
         <button className="icon" onClick={onClose} aria-label="낱말 뜻 닫기">✕</button>
       </header>
+      {showBase && an && (
+        <p className="base-form">
+          {an.kind === "부사" ? "줄기" : "기본형"} <b>{shownBase}</b>
+          {an.removed && <span className="muted"> · 뗀 {an.kind === "체언" ? "조사" : "어미"} ‘-{an.removed}’</span>}
+          {!an.sure && <span className="muted"> (어림)</span>}
+          {" "}<a className="small" href={`https://stdict.korean.go.kr/search/searchResult.do?searchKeyword=${encodeURIComponent(shownBase)}`} target="_blank" rel="noreferrer">사전</a>
+        </p>
+      )}
+      {koHit && koHit.end && an?.kind !== "체언" && (
+        <p className="muted small">말끝 <b>{koHit.end.h}</b>: {koHit.end.m}</p>
+      )}
       {koHit && koFound && (
         <div className="ko-part">
           {koHit.words.map((g) => <KoGlossCard key={g.h + (g.hj ?? "")} g={g} />)}
-          {koHit.end && <KoGlossCard g={koHit.end} end />}
           <p className="muted small">개역한글의 옛말·한자어를 이 앱에서 우리말로 풀어 정리한 것입니다. 같은 꼴이 다른 뜻으로 쓰일 수 있으니 문맥과 사전으로 확인하세요.</p>
         </div>
       )}
@@ -213,7 +250,7 @@ function WordPick({ word, ch, verse, onClose, onMore, onBg }: { word: string; ch
             </p>
           ))}
           {!chosen && hits.length > 0 && (
-            <p className="muted small">이 절의 원어 낱말 가운데 우리말 뜻이 ‘{word}’와 겹치는 것입니다(자동 짝짓기라 틀릴 수 있습니다).</p>
+            <p className="muted small">이 절의 원어 낱말 가운데 우리말 뜻이 ‘{showBase ? shownBase : word}’와 겹치는 것입니다(자동 짝짓기라 틀릴 수 있습니다).</p>
           )}
           {!chosen && hits.length === 0 && !ents.length && !koFound && (
             <p className="muted small">‘{word}’에 맞는 원어 낱말을 자동으로 찾지 못했습니다. 조사·어미가 많이 붙은 말이면 그럴 수 있습니다. 아래에서 이 절의 원어 낱말을 골라 보세요.</p>

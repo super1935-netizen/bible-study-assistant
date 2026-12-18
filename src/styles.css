@@ -213,3 +213,5 @@ mark { background: #f6e3a1; color: inherit; border-radius: 3px; padding: 0 1px; 
   .badge.ko-hanja { background: #4a1c1c; color: #fcc; }
   .badge.ko-end { background: #374151; color: #e5e7eb; }
 }
+.base-form { margin: 4px 0 8px; }
+.base-form b { font-size: 1.05em; }
