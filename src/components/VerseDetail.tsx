@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Book, Chapter, Entity, Pos, Verse } from "../types";
 import { describeMorph, eraKo } from "../morph";
-import { loadKeywordsFor, refKeyToPos, type Keyword } from "../data";
-import { hangulOnly, matchScore } from "../wordmatch";
+import { loadKeywordsFor, loadKoGloss, refKeyToPos, type Keyword, type KoGloss } from "../data";
+import { hangulOnly, koGlossFor, matchScore } from "../wordmatch";
+import { KoGlossCard } from "./KoGlossCard";
 import { collectSources, describeError, getApiKey, summarize, uncitedLines, type Source } from "../ai";
 import Markdown from "./Markdown";
 import { SourceNote, SRC } from "./Sources";
@@ -185,12 +186,23 @@ function WordPick({ word, ch, verse, onClose, onMore, onBg }: { word: string; ch
   const best = Math.max(0, ...items.map((x) => x.s));
   const hits = best > 0 ? items.filter((x) => x.s >= Math.max(1, best - 1)).sort((a, b) => b.s - a.s).slice(0, 3) : [];
   const shown = chosen ? items.filter((x) => x.k.id === chosen) : hits;
+  const [koList, setKoList] = useState<KoGloss[] | null>(null);
+  useEffect(() => { loadKoGloss().then(setKoList).catch(() => setKoList([])); }, []);
+  const koHit = useMemo(() => (koList ? koGlossFor(clean, koList) : null), [koList, clean]);
+  const koFound = !!koHit && (koHit.words.length > 0 || !!koHit.end);
   return (
     <section className="word-pick" aria-label={`‘${word}’의 뜻`}>
       <header>
         <strong>‘{word}’</strong>
         <button className="icon" onClick={onClose} aria-label="낱말 뜻 닫기">✕</button>
       </header>
+      {koHit && koFound && (
+        <div className="ko-part">
+          {koHit.words.map((g) => <KoGlossCard key={g.h + (g.hj ?? "")} g={g} />)}
+          {koHit.end && <KoGlossCard g={koHit.end} end />}
+          <p className="muted small">개역한글의 옛말·한자어를 이 앱에서 우리말로 풀어 정리한 것입니다. 같은 꼴이 다른 뜻으로 쓰일 수 있으니 문맥과 사전으로 확인하세요.</p>
+        </div>
+      )}
       {!kw ? <p className="muted small">찾는 중…</p> : verse.w.length === 0 ? (
         <p className="muted small">이 절은 원어 자료가 연결되지 않아 낱말 뜻을 찾을 수 없습니다.</p>
       ) : (
@@ -203,11 +215,11 @@ function WordPick({ word, ch, verse, onClose, onMore, onBg }: { word: string; ch
           {!chosen && hits.length > 0 && (
             <p className="muted small">이 절의 원어 낱말 가운데 우리말 뜻이 ‘{word}’와 겹치는 것입니다(자동 짝짓기라 틀릴 수 있습니다).</p>
           )}
-          {!chosen && hits.length === 0 && !ents.length && (
-            <p className="muted small">‘{word}’에 맞는 원어 낱말을 자동으로 찾지 못했습니다. 조사·어미가 붙었거나 옛말(예: 가라사대)이면 그럴 수 있습니다. 아래에서 이 절의 원어 낱말을 골라 보세요.</p>
+          {!chosen && hits.length === 0 && !ents.length && !koFound && (
+            <p className="muted small">‘{word}’에 맞는 원어 낱말을 자동으로 찾지 못했습니다. 조사·어미가 많이 붙은 말이면 그럴 수 있습니다. 아래에서 이 절의 원어 낱말을 골라 보세요.</p>
           )}
           {shown.map(({ w, k }) => <KeywordCard key={k.id} w={w} k={k} />)}
-          <details className="pick-all" open={!hits.length && !ents.length}>
+          <details className="pick-all" open={!hits.length && !ents.length && !koFound}>
             <summary className="small">이 절의 원어 낱말 모두 보기 ({items.length})</summary>
             <div className="chips">
               {items.map(({ k }) => (

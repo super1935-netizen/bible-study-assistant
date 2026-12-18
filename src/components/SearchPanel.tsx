@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Book, Pos } from "../types";
-import { loadFullText, loadKeywordIndex, loadKeywordsFor, type Keyword, type KwRow } from "../data";
-import { searchScore } from "../wordmatch";
+import { loadFullText, loadKeywordIndex, loadKeywordsFor, loadKoGloss, type Keyword, type KoGloss, type KwRow } from "../data";
+import { koSearchScore, searchScore } from "../wordmatch";
+import { KoGlossCard } from "./KoGlossCard";
 import { KeywordCard } from "./WordStudy";
 import { SourceNote, SRC } from "./Sources";
 import { origKo } from "../hangul";
@@ -13,6 +14,7 @@ const PAGE = 50;
 /** 검색창에 구절 주소가 아닌 말을 넣었을 때: 낱말 풀이와 개역한글 본문에서 찾는다 */
 export default function SearchPanel({ q, books, onGo, onClose }: { q: string; books: Book[]; onGo: (p: Pos) => void; onClose: () => void }) {
   const [rows, setRows] = useState<KwRow[] | null>(null);
+  const [koList, setKoList] = useState<KoGloss[] | null>(null);
   const [text, setText] = useState<string[][][] | null>(null);
   const [error, setError] = useState("");
   const [kwShown, setKwShown] = useState(20);
@@ -24,6 +26,7 @@ export default function SearchPanel({ q, books, onGo, onClose }: { q: string; bo
   useEffect(() => {
     loadKeywordIndex().then(setRows).catch((e) => setError(e.message));
     loadFullText().then(setText).catch((e) => setError(e.message));
+    loadKoGloss().then(setKoList).catch(() => setKoList([]));
   }, []);
   useEffect(() => { setKwShown(20); setVShown(PAGE); setOpen(null); setBook(null); }, [q]);
   useEffect(() => {
@@ -41,6 +44,13 @@ export default function SearchPanel({ q, books, onGo, onClose }: { q: string; bo
       .sort((a, b) => b[1] - a[1] || a[0][5] - b[0][5])
       .map(([r]) => r);
   }, [rows, q, prons]);
+
+  const koHits = useMemo(() => (koList ?? [])
+    .map((g) => [g, koSearchScore(q, g)] as const)
+    .filter(([, s]) => s > 0)
+    .sort((a, b) => b[1] - a[1] || b[0].n - a[0].n)
+    .slice(0, 8)
+    .map(([g]) => g), [koList, q]);
 
   const nq = q.replace(/\s+/g, "");
   const hits = useMemo(() => {
@@ -71,7 +81,15 @@ export default function SearchPanel({ q, books, onGo, onClose }: { q: string; bo
         </header>
         {error && <p className="error">{error}</p>}
 
-        <h3 className="section-title">낱말 풀이 {rows ? `${words.length}개` : ""}</h3>
+        {koHits.length > 0 && (
+          <>
+            <h3 className="section-title">우리말 풀이 (옛말·한자어) {koHits.length}개</h3>
+            {koHits.map((g) => <KoGlossCard key={g.h + (g.hj ?? "")} g={g} />)}
+            <p className="muted small">개역한글의 옛말·한자어를 이 앱에서 우리말로 풀어 정리한 것입니다. 사전으로 확인할 수 있습니다.</p>
+          </>
+        )}
+
+        <h3 className="section-title">원어 낱말 풀이 {rows ? `${words.length}개` : ""}</h3>
         {!rows ? <p className="muted">불러오는 중…</p> : words.length === 0 ? (
           <p className="empty">우리말 뜻·원어 발음·원어·라틴어에서 ‘{q}’를 찾지 못했습니다. ‘사랑하는’보다 ‘사랑’처럼 기본형으로 찾아 보세요.</p>
         ) : (

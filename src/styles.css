@@ -197,3 +197,19 @@ summary { cursor: pointer; color: var(--blue); }
 .book-filter { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
 mark { background: #f6e3a1; color: inherit; border-radius: 3px; padding: 0 1px; }
 @media (prefers-color-scheme: dark) { mark { background: #6b5a1e; } }
+
+/* 옛말·한자어 풀이 */
+.ko-gloss { border: 1px solid var(--line, #ddd); border-left: 4px solid #b7791f; border-radius: 8px; padding: 8px 12px; margin: 8px 0; background: var(--panel); }
+.ko-gloss.end { border-left-color: #6b7280; }
+.ko-gloss p { margin: 4px 0; }
+.ko-hj { color: #8a5a14; }
+.badge.ko-old { background: #fdf0d5; color: #7a4b00; }
+.badge.ko-hanja { background: #fde2e2; color: #8b1d1d; }
+.badge.ko-end { background: #e5e7eb; color: #374151; }
+.ko-part { margin-bottom: 8px; }
+@media (prefers-color-scheme: dark) {
+  .ko-hj { color: #e0b46a; }
+  .badge.ko-old { background: #4a3510; color: #fde7b0; }
+  .badge.ko-hanja { background: #4a1c1c; color: #fcc; }
+  .badge.ko-end { background: #374151; color: #e5e7eb; }
+}

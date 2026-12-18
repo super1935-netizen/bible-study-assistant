@@ -1,3 +1,5 @@
+import type { KoGloss } from "./data";
+
 /**
  * 우리말 낱말과 원어 풀이의 우리말 뜻을 견주는 규칙.
  * 개역한글 본문과 원문은 낱말 단위로 짝지어진 자료가 없으므로, 그 절에 실제로 나오는 원어 낱말 가운데
@@ -69,4 +71,50 @@ export function searchScore(q: string, ko: string, orig: string, tl: string, la:
     else if (p.startsWith(x)) best = Math.max(best, 50);
   }
   return best;
+}
+
+/**
+ * 누른 어절에 맞는 옛말·한자어 풀이를 찾는다.
+ * - 낱말: 어절이 찾을 꼴로 시작하는 것 가운데 가장 긴 꼴('='는 어절 전체가 같을 때만)
+ * - 말끝(어미): 어절이 그 꼴로 끝나는 것 가운데 가장 긴 것
+ */
+export function koGlossFor(eojeol: string, list: KoGloss[]): { words: KoGloss[]; end: KoGloss | null } {
+  const e = hangulOnly(eojeol);
+  let best = 0;
+  let words: KoGloss[] = [];
+  let end: KoGloss | null = null;
+  let endLen = 0;
+  if (!e) return { words, end };
+  for (const g of list) {
+    for (const f of g.f) {
+      if (g.k === "어미") {
+        if (e.length > f.length && e.endsWith(f) && f.length > endLen) { end = g; endLen = f.length; }
+        continue;
+      }
+      const ok = f.startsWith("=") ? e === f.slice(1) : e.startsWith(f);
+      const len = f.replace(/^=/, "").length;
+      if (!ok) continue;
+      if (len > best) { best = len; words = [g]; }
+      else if (len === best && !words.includes(g)) words.push(g);
+    }
+  }
+  // 낱말 꼴이 어절 전체를 덮으면 말끝은 따로 보이지 않는다
+  if (end && best && best + endLen > e.length) end = null;
+  return { words, end };
+}
+
+/** 검색어와 옛말·한자어 풀이 한 항목이 얼마나 맞는지 */
+export function koSearchScore(q: string, g: KoGloss): number {
+  const qk = hangulOnly(q);
+  const qs = q.trim();
+  if (g.hj && qs && g.hj.includes(qs)) return 90;
+  if (!qk) return 0;
+  const h = hangulOnly(g.h);
+  if (h === qk) return 100;
+  const forms = g.f.map((f) => f.replace(/^[=-]/, ""));
+  if (forms.includes(qk)) return 95;
+  if (qk.length >= 2 && h.startsWith(qk)) return 60;
+  if (g.k !== "어미" && forms.some((f) => f.length >= 2 && qk.startsWith(f))) return 70;
+  if (qk.length >= 2 && hangulOnly(g.m).includes(qk)) return 30;
+  return 0;
 }

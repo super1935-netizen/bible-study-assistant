@@ -133,3 +133,22 @@ export function loadFullText(): Promise<string[][][]> {
   krv.catch(() => { krv = null; });
   return krv;
 }
+
+/** 개역한글 옛말·한자어 풀이 한 항목 (scripts/ko_gloss/*.tsv에서 만든 것) */
+export interface KoGloss {
+  h: string; // 표제어
+  hj?: string; // 한자
+  k: "옛말" | "한자어" | "어미";
+  m: string; // 뜻
+  f: string[]; // 찾을 꼴 ('='로 시작하면 어절 전체가 같을 때만)
+  n: number; // 개역한글에 나오는 어절 수
+}
+let ko: Promise<KoGloss[]> | null = null;
+export function loadKoGloss(): Promise<KoGloss[]> {
+  ko ??= fetch(`${base}data/search/ko.json`).then((r) => {
+    if (!r.ok) throw new Error("우리말 풀이 자료를 불러오지 못했습니다");
+    return r.json();
+  });
+  ko.catch(() => { ko = null; });
+  return ko;
+}
