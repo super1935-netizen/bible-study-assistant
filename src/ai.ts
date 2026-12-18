@@ -1,4 +1,4 @@
-import type { Book, Chapter, Verse } from "./types";
+import type { Book, Chapter, LatinEntry, LexEntry, Verse, Word } from "./types";
 
 export const MODEL = "claude-opus-5-5";
 const KEY_STORE = "anthropic_api_key";
@@ -114,6 +114,29 @@ export async function summarizeHenry(
   const kjv = verse.p.en.map(([c, v, t]) => `${c}:${v} ${t}`).join(" ");
   const prompt = `구절: ${book.ko} ${ch.c}:${verse.v}\n개역한글: "${verse.t}"\nKJV: "${kjv}"\n주석 단락 제목: ${heading}\n\n[주석 문단]\n${material}`;
   return streamClaude(SYSTEM_HENRY, prompt, onText);
+}
+
+const SYSTEM_WORD = `당신은 성경 원어 단어의 사전 뜻을 우리말로 옮기는 도우미입니다. 함께 제공된 [사전 자료]만 사용합니다.
+
+반드시 지킬 원칙:
+1. 사전에 있는 뜻, 어원, 쓰임만 우리말로 옮깁니다. 이 구절의 의미나 교훈을 해석하지 않습니다.
+2. 모든 문장 끝에 근거를 [S1]처럼 붙입니다. 번호를 붙일 수 없는 문장은 쓰지 않습니다.
+3. 라틴어는 불가타 번역자가 고른 단어라는 점을 밝히고, 원어와 같은 단어처럼 쓰지 않습니다.
+4. 사전에 없는 어원 이야기나 예화(설교에서 흔히 쓰는 이야기 포함)를 덧붙이지 않습니다.
+
+출력 형식:
+## 원어의 뜻
+## 라틴어(불가타)의 뜻
+각각 2~4문장, 전체 500자 안팎.`;
+
+export async function explainWord(
+  book: Book, ch: Chapter, verse: Verse, w: Word, lx: LexEntry | undefined, le: LatinEntry | undefined, onText: (t: string) => void,
+): Promise<string> {
+  const src: string[] = [];
+  if (lx) src.push(`[S1] 원어 사전(STEPBible ${w[3].startsWith("G") ? "TBESG" : "TBESH"}): ${lx.lemma} (${lx.tr}), 품사 ${lx.pos}, 기본 뜻 ${lx.gloss}\n${lx.def}`);
+  if (le) src.push(`[S2] 라틴어 사전(Lewis & Short): ${le.h}${le.see ? ` (참조: ${le.see})` : ""}\n어원·문법: ${le.n}\n${le.d.join("\n")}`);
+  const prompt = `구절: ${book.ko} ${ch.c}:${verse.v}\n개역한글: "${verse.t}"\n원어 단어: ${w[0]} (${w[1]}), 직역 "${w[2]}", 형태 ${w[4]}${w[5] ? `, 문맥상 세부 뜻 "${w[5]}"` : ""}\n불가타의 대응 단어: ${w[7] ?? "없음"}\n\n[사전 자료]\n${src.join("\n\n")}`;
+  return streamClaude(SYSTEM_WORD, prompt, onText);
 }
 
 /** 근거 번호가 없는 문장을 찾아 표시하기 위한 검사 */

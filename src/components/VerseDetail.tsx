@@ -7,6 +7,7 @@ import Markdown from "./Markdown";
 import { SourceNote, SRC } from "./Sources";
 import { ParallelTab } from "./ParallelView";
 import CommentaryTab from "./CommentaryTab";
+import { KeywordCards, LatinPart, WordAi } from "./WordStudy";
 
 type Tab = "par" | "mh" | "refs" | "words" | "bg" | "ai";
 const TAB_KEY = "detail_tab";
@@ -54,7 +55,7 @@ export default function VerseDetail({ book, ch, verse, onGo, onClose, onBookIntr
         {tab === "par" && <ParallelTab book={book} ch={ch} verse={verse} />}
         {tab === "bg" && <Background ch={ch} verse={verse} book={book} onBookIntro={onBookIntro} />}
         {tab === "refs" && <Refs ch={ch} verse={verse} onGo={onGo} />}
-        {tab === "words" && <Words ch={ch} verse={verse} />}
+        {tab === "words" && <Words book={book} ch={ch} verse={verse} />}
         {tab === "ai" && <AiSummary key={`${ch.b}.${ch.c}.${verse.v}`} book={book} ch={ch} verse={verse} onSettings={onSettings} />}
       </div>
     </aside>
@@ -153,14 +154,16 @@ function Refs({ ch, verse, onGo }: { ch: Chapter; verse: Verse; onGo: (p: Pos) =
   );
 }
 
-function Words({ ch, verse }: { ch: Chapter; verse: Verse }) {
+function Words({ book, ch, verse }: { book: Book; ch: Chapter; verse: Verse }) {
   const [open, setOpen] = useState<number | null>(null);
   if (verse.j) return <p className="empty">이 절은 개역한글에서 {verse.j}절과 합쳐 번역되었습니다. {verse.j}절의 원어 자료를 보세요.</p>;
   if (!verse.w.length) return <p className="empty">이 절은 원문과 절 구분이 달라 원어 자료를 연결하지 못했습니다.</p>;
   const heb = ch.b <= 39;
   return (
     <div>
-      <p className="muted small">원문 단어를 순서대로 보여 줍니다. 단어를 누르면 사전의 뜻이 나옵니다. {heb ? "히브리어는 오른쪽에서 왼쪽으로 읽습니다." : ""}</p>
+      <KeywordCards verse={verse} />
+      <h3 className="section-title">원문 단어</h3>
+      <p className="muted small">원문 단어를 순서대로 보여 줍니다. 오른쪽 기울임 글자는 불가타(라틴어)에서 그 단어에 대응하는 말입니다. 단어를 누르면 원어·라틴어 사전 뜻이 나옵니다. {heb ? "히브리어는 오른쪽에서 왼쪽으로 읽습니다." : ""}</p>
       <ul className="words">
         {verse.w.map((w, i) => {
           const lx = ch.lex[w[3]];
@@ -170,6 +173,7 @@ function Words({ ch, verse }: { ch: Chapter; verse: Verse }) {
                 <span className="w-orig" dir={heb ? "rtl" : "ltr"} lang={heb ? "he" : "grc"}>{w[0]}</span>
                 <span className="w-tr">{w[1]}</span>
                 <span className="w-en" lang="en">{w[2]}</span>
+                {w[7] && <span className="w-la" lang="la">{w[7]}</span>}
                 {w[6] && <span className={`badge ms ${w[6]}`} title={w[6] === "TR" ? "공인 본문(TR)에만 있는 단어" : "비평 본문(NA)에만 있는 단어"}>{w[6] === "TR" ? "TR만" : "NA만"}</span>}
               </button>
               {open === i && (
@@ -184,6 +188,8 @@ function Words({ ch, verse }: { ch: Chapter; verse: Verse }) {
                   </dl>
                   {lx && <p className="pre small" lang="en">{lx.def}</p>}
                   <SourceNote>{SRC.words} · {SRC.lex}</SourceNote>
+                  <LatinPart w={w} le={w[8] ? ch.llex?.[w[8]] : undefined} />
+                  <WordAi book={book} ch={ch} verse={verse} w={w} lx={lx} le={w[8] ? ch.llex?.[w[8]] : undefined} />
                 </div>
               )}
             </li>

@@ -26,6 +26,17 @@ export function loadChapter(b: number, c: number): Promise<Chapter> {
   return p;
 }
 
+export interface Keyword { id: string; ko: string; orig: string; tr: string; lang: string; la: string; body: [string, string][]; src: string }
+let kwPromise: Promise<Record<string, Keyword>> | null = null;
+/** 핵심 단어 풀이: Strong 번호(앞 5자리) → 항목 */
+export function loadKeywords(): Promise<Record<string, Keyword>> {
+  kwPromise ??= fetch(`${base}data/keywords.json`).then((r) => {
+    if (!r.ok) throw new Error("핵심 단어 자료를 불러오지 못했습니다");
+    return r.json();
+  });
+  return kwPromise;
+}
+
 const mhCache = new Map<string, Promise<Commentary>>();
 export function loadCommentary(b: number, c: number): Promise<Commentary> {
   const k = `${b}/${c}`;

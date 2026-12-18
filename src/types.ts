@@ -1,5 +1,8 @@
 /** 원문 단어: 문맥 의미(sense)는 STEPBible이 이 자리에 붙인 세부 뜻, ms는 사본 차이(TR=공인 본문에만, NA=비평 본문에만) */
-export type Word = [orig: string, translit: string, english: string, strong: string, morph: string, sense: string, ms: "" | "TR" | "NA"];
+export type Word = [orig: string, translit: string, english: string, strong: string, morph: string, sense: string, ms: "" | "TR" | "NA", latin?: string, latinLemma?: string];
+
+/** Lewis & Short 라틴어 사전 항목: h 기본형, n 어원·문법 메모, d 뜻풀이(영어), see 참조한 항목 */
+export interface LatinEntry { h: string; n: string; d: string[]; see?: string }
 export type XRef = [refKey: string, votes: number, tsk: 0 | 1];
 
 /** 대조 본문. 각 항목은 [장, 절, 본문] — 번호는 그 번역의 절 번호 */
@@ -39,6 +42,7 @@ export interface Chapter {
   refs: Record<string, { l: string; t: string }>;
   ents: Record<string, Entity>;
   lex: Record<string, LexEntry>;
+  llex?: Record<string, LatinEntry>;
 }
 
 export interface Book {

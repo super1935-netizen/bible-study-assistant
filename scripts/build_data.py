@@ -213,6 +213,7 @@ def join_orig(ws):
     return out
 
 ORIG_TEXT = {e: join_orig(ws) for e, ws in words.items()}  # KJV 절 → 원문 읽기 본문
+WORDS_KJV = dict(words)  # 라틴어 단어 짝짓기에 쓴다(안의 단어 목록은 같은 객체)
 words, word_ents = rekey(words), rekey(word_ents)
 
 # ---------------------------------------------------------------- 교차 참조
@@ -446,6 +447,49 @@ for bk in BOOKS:
                 E2L[key(bi, *tgt)].extend([(lc, lv, t, "라틴어에만") for lc, lv, t in lt])
 print(f"라틴어 짝 검증(STEPBible TVTMS 대조표와 일치): {VOK}/{VTOT}", VBAD[:20])
 
+# ---------------------------------------------------------------- 원어 단어 ↔ 라틴어 단어
+from latin_align import latin_tokens, train, link, is_content, LS, gloss_words
+LSD = LS(f"{SRC}/lewis-short-json")
+VTOK = {}
+lpairs = []
+for e, ws in WORDS_KJV.items():
+    lt = [x for lc, lv, t, f in E2L.get(e, []) if f != "라틴어에만" for x in latin_tokens(t)]
+    VTOK[e] = lt
+    greek = int(e.split(".")[0]) >= 40
+    src = [w[3][:5] for w in ws if is_content(w[4], greek)]
+    lpairs.append((src, [l for _, l in lt]))
+FWD, BWD = train(lpairs)
+# 드문 단어용 보조 근거: 원어 사전·단어 뜻(영어) ↔ Lewis & Short 뜻(영어)이 겹치는지
+SG = defaultdict(set)
+for k, e in lex.items():
+    SG[k[:5]] |= gloss_words(e.get("gloss")) | gloss_words(re.sub(r"\(.*?\)|\[.*?\]", " ", (e.get("def") or "")[:400]))
+for ws in WORDS_KJV.values():
+    for w in ws:
+        SG[w[3][:5]] |= gloss_words(w[2])
+LG = {}
+for _, ls in lpairs:
+    for l in ls:
+        if l not in LG:
+            e = LSD.entry(l)
+            LG[l] = gloss_words(" ".join(x.split(":")[0] for x in e["d"][:6])) if e else set()
+LATLEX = {}
+linked = content = 0
+for e, ws in WORDS_KJV.items():
+    greek = int(e.split(".")[0]) >= 40
+    lt = VTOK[e]
+    idx = [i for i, w in enumerate(ws) if is_content(w[4], greek)]
+    res = link([ws[i][3][:5] for i in idx], [l for _, l in lt], FWD, BWD, SG, LG)
+    for i, j in zip(idx, res):
+        content += 1
+        if j is None:
+            continue
+        lem = lt[j][1]
+        if lem not in LATLEX:
+            LATLEX[lem] = LSD.entry(lem)
+        ws[i].extend([lt[j][0], lem])
+        linked += 1
+print(f"라틴어 단어를 짝지은 원어 내용어: {linked}/{content}, 사전에서 찾은 라틴어 기본형: {sum(1 for v in LATLEX.values() if v)}/{len(LATLEX)}")
+
 def parallel(k):
     """개역한글 절 하나에 맞는 KJV·원문·라틴어 본문"""
     es = K2E[k]
@@ -512,13 +556,15 @@ for b in BOOKS:
                   "easton": {"title": EASTON_BOOK[b[3]], "text": "\n\n".join(d["definition"] for d in ed)} if ed else None})
     os.makedirs(f"{OUT}/{idx}", exist_ok=True)
     for c in range(1, nchap + 1):
-        verses, refs, used_ents, used_lex = [], {}, {}, {}
+        verses, refs, used_ents, used_lex, used_lat = [], {}, {}, {}, {}
         for v in sorted(chapters[(idx, c)]):
             k = key(idx, c, v)
             ws = words.get(k, [])
             for w in ws:
                 if w[3] in lex:
                     used_lex[w[3]] = lex[w[3]]
+                if len(w) > 8 and LATLEX.get(w[8]):
+                    used_lat[w[8]] = LATLEX[w[8]]
             xs = []
             for _, tk, ek, votes, tsk in top_refs(k):
                 rk = tk + ("-" + ek if ek else "")
@@ -531,13 +577,16 @@ for b in BOOKS:
             if k in joined:
                 vd["j"] = joined[k]
             verses.append(vd)
-        data = {"b": idx, "c": c, "verses": verses, "refs": refs, "ents": used_ents, "lex": used_lex}
+        data = {"b": idx, "c": c, "verses": verses, "refs": refs, "ents": used_ents, "lex": used_lex, "llex": used_lat}
         with open(f"{OUT}/{idx}/{c}.json", "w", encoding="utf-8") as fh:
             json.dump(data, fh, ensure_ascii=False, separators=(",", ":"))
         if (idx, c) in MH:
             os.makedirs(f"{OUT}/mh/{idx}", exist_ok=True)
             with open(f"{OUT}/mh/{idx}/{c}.json", "w", encoding="utf-8") as fh:
                 json.dump(MH[(idx, c)], fh, ensure_ascii=False, separators=(",", ":"))
+from keywords_ko import build as build_keywords
+with open(f"{OUT}/keywords.json", "w", encoding="utf-8") as fh:
+    json.dump(build_keywords(), fh, ensure_ascii=False, separators=(",", ":"))
 with open(f"{OUT}/books.json", "w", encoding="utf-8") as fh:
     json.dump(index, fh, ensure_ascii=False, separators=(",", ":"))
 print("태그는 있으나 인물·지명 항목을 못 찾은 수:", len(TAGMISS), "종류", len({t for t, _ in TAGMISS}), sorted({t for t, _ in TAGMISS})[:40])
