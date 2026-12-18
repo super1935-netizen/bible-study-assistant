@@ -26,7 +26,8 @@ export function loadChapter(b: number, c: number): Promise<Chapter> {
   return p;
 }
 
-export interface Keyword { id: string; ko: string; orig: string; tr: string; lang: string; la: string; body: [string, string][]; src: string }
+/** brief: 간추린 풀이(자주 나오는 낱말). tr이 비어 있으면 tl(원어 음역)로 한글 발음을 만든다 */
+export interface Keyword { id: string; ko: string; orig: string; tr: string; tl?: string; lang: string; la: string; body: [string, string][]; src: string; brief?: boolean }
 let kwPromise: Promise<Record<string, Keyword>> | null = null;
 /** 핵심 단어 풀이: Strong 번호(앞 5자리) → 항목 */
 export function loadKeywords(): Promise<Record<string, Keyword>> {

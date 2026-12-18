@@ -708,11 +708,16 @@ KEYWORDS += [
 ]
 
 
-def build():
+def build(data_dir=None):
+    """자세한 풀이(KEYWORDS)에 더해, data_dir를 주면 간추린 풀이(keywords_more.py)를 합친다.
+    같은 Strong 번호가 두 곳에 있으면 자세한 풀이를 쓴다."""
     out = {}
     for k in KEYWORDS:
         for s in k["strongs"]:
             item = {x: k[x] for x in ("id", "ko", "orig", "tr", "lang", "la", "src")}
             item["body"] = [list(b) for b in k["body"]]
             out[s[:5]] = item
+    if data_dir:
+        from keywords_more import build_more
+        out.update(build_more(data_dir, skip=set(out)))
     return out

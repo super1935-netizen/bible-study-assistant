@@ -157,7 +157,15 @@ summary { cursor: pointer; color: var(--blue); }
 .kw-la .w-ko { font-size: 14px; }
 .latin-part { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--line); }
 .word-ai { margin-top: 8px; }
-.kw header { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+.kw header, .kw-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+.kw-brief-list { margin-top: 6px; }
+.kw-brief { padding-top: 10px; padding-bottom: 10px; }
+.kw-brief summary { cursor: pointer; list-style: none; display: flex; align-items: baseline; gap: 6px; }
+.kw-brief summary::-webkit-details-marker { display: none; }
+.kw-brief summary::before { content: "▸"; color: var(--gold); flex: none; }
+.kw-brief[open] summary::before { content: "▾"; }
+.kw-brief summary .kw-head { flex: 1; }
+.kw-brief .kw-orig { font-size: 16px; }
 .kw header strong { font-size: 17px; }
 .kw-orig { font-size: 18px; }
 .kw-la { color: var(--green); }

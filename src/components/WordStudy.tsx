@@ -4,7 +4,7 @@ import { loadKeywords, type Keyword } from "../data";
 import { describeError, explainWord, getApiKey, uncitedLines } from "../ai";
 import Markdown from "./Markdown";
 import { SourceNote, SRC } from "./Sources";
-import { latinKo } from "../hangul";
+import { latinKo, origKo } from "../hangul";
 
 /** "mitis · mansuetudo" → 단어마다 한글 발음을 붙인다 */
 function LatinWithKo({ text }: { text: string }) {
@@ -24,23 +24,45 @@ export function KeywordCards({ verse }: { verse: Verse }) {
     if (k && !seen.has(k.id)) { seen.add(k.id); found.push([w, k]); }
   }
   if (!found.length) return null;
+  const full = found.filter(([, k]) => !k.brief);
+  const brief = found.filter(([, k]) => k.brief);
   return (
     <section className="keywords">
       <h3 className="section-title">핵심 단어 풀이</h3>
-      {found.map(([w, k]) => <KeywordCard key={k.id} w={w} k={k} />)}
+      {full.map(([w, k]) => <KeywordCard key={k.id} w={w} k={k} />)}
+      {brief.length > 0 && (
+        <div className="kw-brief-list">
+          <p className="muted small">자주 나오는 낱말 {brief.length}개 · 누르면 간추린 풀이가 펼쳐집니다</p>
+          {brief.map(([w, k]) => (
+            <details key={k.id} className="card kw kw-brief">
+              <summary><KeywordHead k={k} /></summary>
+              <KeywordBody w={w} k={k} />
+            </details>
+          ))}
+        </div>
+      )}
     </section>
   );
 }
 
-export function KeywordCard({ w, k }: { w?: Word; k: Keyword }) {
+function keywordTr(k: Keyword) {
+  return k.tr || (k.tl ? origKo(k.orig, k.tl, k.lang === "he") : "");
+}
+
+function KeywordHead({ k }: { k: Keyword }) {
   return (
-    <article className="card kw">
-      <header>
-        <strong>{k.ko}</strong>
-        <span className="kw-orig" lang={k.lang}>{k.orig}</span>
-        <span className="muted small">{k.tr}</span>
-        {k.la && <span className="kw-la">라틴어 <LatinWithKo text={k.la} /></span>}
-      </header>
+    <span className="kw-head">
+      <strong>{k.ko}</strong>
+      <span className="kw-orig" lang={k.lang}>{k.orig}</span>
+      <span className="muted small">{keywordTr(k)}</span>
+      {k.la && <span className="kw-la">라틴어 <LatinWithKo text={k.la} /></span>}
+    </span>
+  );
+}
+
+function KeywordBody({ w, k }: { w?: Word; k: Keyword }) {
+  return (
+    <>
       {w && <p className="muted small">이 절의 형태: <span lang={k.lang}>{w[0]}</span>{w[7] ? <> · 불가타: <i lang="la">{w[7]}</i> <span lang="ko">({latinKo(w[7])})</span></> : null}</p>}
       {k.body.map(([title, text], i) => (
         <div key={i} className="kw-sec">
@@ -49,6 +71,15 @@ export function KeywordCard({ w, k }: { w?: Word; k: Keyword }) {
         </div>
       ))}
       <SourceNote>{k.src}</SourceNote>
+    </>
+  );
+}
+
+export function KeywordCard({ w, k }: { w?: Word; k: Keyword }) {
+  return (
+    <article className="card kw">
+      <header><KeywordHead k={k} /></header>
+      <KeywordBody w={w} k={k} />
     </article>
   );
 }
