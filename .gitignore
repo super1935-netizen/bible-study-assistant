@@ -3,3 +3,4 @@ dist
 source-data
 android
 ios
+__pycache__/
