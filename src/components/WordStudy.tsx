@@ -4,6 +4,13 @@ import { loadKeywords, type Keyword } from "../data";
 import { describeError, explainWord, getApiKey, uncitedLines } from "../ai";
 import Markdown from "./Markdown";
 import { SourceNote, SRC } from "./Sources";
+import { latinKo } from "../hangul";
+
+/** "mitis · mansuetudo" → 단어마다 한글 발음을 붙인다 */
+function LatinWithKo({ text }: { text: string }) {
+  const parts = text.split(" · ");
+  return <>{parts.map((p, i) => <span key={i}>{i > 0 && " · "}<i lang="la">{p}</i> <span className="w-ko" lang="ko">({latinKo(p)})</span></span>)}</>;
+}
 
 /** 이 절에 나오는 핵심 단어(직접 정리한 우리말 단어 연구) */
 export function KeywordCards({ verse }: { verse: Verse }) {
@@ -32,9 +39,9 @@ export function KeywordCard({ w, k }: { w?: Word; k: Keyword }) {
         <strong>{k.ko}</strong>
         <span className="kw-orig" lang={k.lang}>{k.orig}</span>
         <span className="muted small">{k.tr}</span>
-        {k.la && <span className="kw-la" lang="la">라틴어 {k.la}</span>}
+        {k.la && <span className="kw-la">라틴어 <LatinWithKo text={k.la} /></span>}
       </header>
-      {w && <p className="muted small">이 절의 형태: <span lang={k.lang}>{w[0]}</span>{w[7] ? <> · 불가타: <i lang="la">{w[7]}</i></> : null}</p>}
+      {w && <p className="muted small">이 절의 형태: <span lang={k.lang}>{w[0]}</span>{w[7] ? <> · 불가타: <i lang="la">{w[7]}</i> <span lang="ko">({latinKo(w[7])})</span></> : null}</p>}
       {k.body.map(([title, text], i) => (
         <div key={i} className="kw-sec">
           <h5>{title}</h5>
@@ -53,7 +60,7 @@ export function LatinPart({ w, le }: { w: Word; le?: LatinEntry }) {
     <div className="latin-part">
       <dl>
         <dt>라틴어 <span className="muted small">(자동 짝짓기)</span></dt>
-        <dd><i lang="la">{w[7]}</i> {le && <>← 기본형 <b lang="la">{le.h}</b></>}</dd>
+        <dd><i lang="la">{w[7]}</i> <span lang="ko">[{latinKo(w[7])}]</span> {le && <>← 기본형 <b lang="la">{le.h}</b> <span lang="ko">[{latinKo(le.h)}]</span></>}</dd>
         {le?.see && (<><dt>참조 항목</dt><dd lang="la">{le.see}</dd></>)}
         {le?.n && (<><dt>어원·문법</dt><dd lang="en" className="small">{le.n}</dd></>)}
       </dl>

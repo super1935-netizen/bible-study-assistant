@@ -8,6 +8,7 @@ import { SourceNote, SRC } from "./Sources";
 import { ParallelTab } from "./ParallelView";
 import CommentaryTab from "./CommentaryTab";
 import { KeywordCards, LatinPart, WordAi } from "./WordStudy";
+import { latinKo, origKo } from "../hangul";
 
 type Tab = "par" | "mh" | "refs" | "words" | "bg" | "ai";
 const TAB_KEY = "detail_tab";
@@ -163,7 +164,7 @@ function Words({ book, ch, verse }: { book: Book; ch: Chapter; verse: Verse }) {
     <div>
       <KeywordCards verse={verse} />
       <h3 className="section-title">원문 단어</h3>
-      <p className="muted small">원문 단어를 순서대로 보여 줍니다. 오른쪽 기울임 글자는 불가타(라틴어)에서 그 단어에 대응하는 말입니다. 단어를 누르면 원어·라틴어 사전 뜻이 나옵니다. {heb ? "히브리어는 오른쪽에서 왼쪽으로 읽습니다." : ""}</p>
+      <p className="muted small">원문 단어를 순서대로 보여 줍니다. 초록 기울임 글자는 불가타(라틴어)에서 그 단어에 대응하는 말입니다. 한글 발음은 규칙으로 바꾼 참고용 표기입니다(헬라어는 에라스무스식, 라틴어는 고전식, 히브리어는 STEPBible 음역 기준). 단어를 누르면 원어·라틴어 사전 뜻이 나옵니다. {heb ? "히브리어는 오른쪽에서 왼쪽으로 읽습니다." : ""}</p>
       <ul className="words">
         {verse.w.map((w, i) => {
           const lx = ch.lex[w[3]];
@@ -171,16 +172,16 @@ function Words({ book, ch, verse }: { book: Book; ch: Chapter; verse: Verse }) {
             <li key={i} className={open === i ? "open" : ""}>
               <button onClick={() => setOpen(open === i ? null : i)}>
                 <span className="w-orig" dir={heb ? "rtl" : "ltr"} lang={heb ? "he" : "grc"}>{w[0]}</span>
-                <span className="w-tr">{w[1]}</span>
+                <span className="w-tr">{w[1]}<span className="w-ko" lang="ko">{origKo(w[0], w[1], heb)}</span></span>
                 <span className="w-en" lang="en">{w[2]}</span>
-                {w[7] && <span className="w-la" lang="la">{w[7]}</span>}
+                {w[7] && <span className="w-la"><i lang="la">{w[7]}</i> <span className="w-ko" lang="ko">{latinKo(w[7])}</span></span>}
                 {w[6] && <span className={`badge ms ${w[6]}`} title={w[6] === "TR" ? "공인 본문(TR)에만 있는 단어" : "비평 본문(NA)에만 있는 단어"}>{w[6] === "TR" ? "TR만" : "NA만"}</span>}
               </button>
               {open === i && (
                 <div className="lex">
                   <dl>
                     <dt>형태</dt><dd>{describeMorph(w[4])} <code>{w[4]}</code></dd>
-                    {lx && (<><dt>기본형</dt><dd><span dir={heb ? "rtl" : "ltr"} className="w-lemma">{lx.lemma}</span> ({lx.tr})</dd></>)}
+                    {lx && (<><dt>기본형</dt><dd><span dir={heb ? "rtl" : "ltr"} className="w-lemma">{lx.lemma}</span> ({lx.tr} · <span lang="ko">{origKo(lx.lemma, lx.tr, heb)}</span>)</dd></>)}
                     <dt>번호</dt><dd><code>{w[3]}</code> (Strong 확장 번호)</dd>
                     {lx && (<><dt>기본 뜻</dt><dd lang="en">{lx.gloss}</dd></>)}
                     {w[5] && (<><dt>이 자리의 뜻</dt><dd lang="en">{w[5]} <span className="muted small">(STEPBible이 문맥에 따라 고른 세부 뜻)</span></dd></>)}

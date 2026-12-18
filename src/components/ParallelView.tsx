@@ -1,5 +1,6 @@
 import type { Book, Chapter, Verse } from "../types";
 import { SourceNote, SRC } from "./Sources";
+import { greekKo, hebrewKo, latinKo } from "../hangul";
 
 export type VersionKey = "en" | "o" | "la";
 export const VERSIONS: [VersionKey, string][] = [["en", "영어 KJV"], ["o", "원문"], ["la", "라틴어"]];
@@ -68,6 +69,11 @@ export function ParallelTab({ book, ch, verse }: { book: Book; ch: Chapter; vers
             {p.o.length > 1 && <span className="pnum">{v === 0 ? "표제" : v}</span>}{t}
           </p>
         )) : <p className="empty">이 절은 원문 자료와 절 구분이 달라 원문을 연결하지 못했습니다.</p>}
+        {p.o.length > 0 && (
+          <p className="ko-read"><span className="ptag">한글 발음</span>
+            {greek ? p.o.map(([, , t]) => greekKo(t)).join(" ") : hebrewKo(verse.w.map((w) => w[1]).join(" "))}
+          </p>
+        )}
         <p className="muted small">
           {greek
             ? "KJV 번역의 바탕인 공인 본문(TR)의 단어 순서입니다. 현대 비평 본문(NA)과 다른 단어는 ‘원어’ 탭에 표시됩니다."
@@ -79,10 +85,12 @@ export function ParallelTab({ book, ch, verse }: { book: Book; ch: Chapter; vers
         {p.la.length ? p.la.map(([c, v, t, f]) => (
           <p key={`${c}.${v}`} lang="la" className={f === "라틴어에만" ? "la-only" : ""}>
             <span className="pnum">{c}:{v}</span>{t}
+            <span className="ko-read">{latinKo(t)}</span>
           </p>
         )) : <p className="empty">불가타에는 이 절에 해당하는 본문이 없습니다.</p>}
         {laNumDiff && <p className="note">불가타는 절 번호(특히 시편 장 번호)가 다릅니다. 내용이 같은 절끼리 짝지었습니다.</p>}
         {laShared && <p className="note">불가타는 절을 나눈 자리가 달라, 이 라틴어 절에는 앞뒤 절의 내용이 함께 들어 있습니다.</p>}
+        <p className="muted small">한글 발음은 규칙으로 자동 변환한 참고용 표기입니다. 헬라어는 에라스무스식, 라틴어는 고전식(c=ㅋ, v=ㅂ, ae=아이), 히브리어는 STEPBible 음역을 따릅니다. 교회 라틴어(이탈리아식)나 현대 이스라엘 발음과는 다를 수 있습니다.</p>
         {laOnly && <p className="note">흐리게 표시된 부분은 라틴어 성경에만 있는 본문입니다(시편 표제, 다니엘·에스더의 추가 본문 등).</p>}
       </section>
       <SourceNote>{SRC.krv} · {SRC.kjv} · {SRC.orig} · {SRC.vulgate} · {SRC.tvtms}</SourceNote>

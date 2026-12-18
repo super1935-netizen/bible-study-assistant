@@ -151,12 +151,19 @@ summary { cursor: pointer; color: var(--blue); }
 .henry details > summary { margin: 10px 0; }
 
 /* 라틴어·핵심 단어 */
-.w-la { font-style: italic; color: var(--green); font-size: 13px; }
+.w-la { color: var(--green); font-size: 13px; }
+.w-ko { display: inline-block; font-style: normal; opacity: .8; font-size: 13px; }
+.w-tr .w-ko { display: block; }
+.kw-la .w-ko { font-size: 14px; }
 .latin-part { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--line); }
 .word-ai { margin-top: 8px; }
 .kw header { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
 .kw header strong { font-size: 17px; }
 .kw-orig { font-size: 18px; }
-.kw-la { font-style: italic; color: var(--green); }
+.kw-la { color: var(--green); }
 .kw-sec h5 { margin: 10px 0 2px; font-size: 13px; color: var(--gold); }
 .kw-sec p { margin: 0; line-height: 1.7; font-size: 14.5px; }
+
+/* 한글 발음 */
+.ko-read { display: block; font-size: 14px; color: var(--muted); margin-top: 4px; line-height: 1.7; word-break: keep-all; }
+.ko-read .ptag { margin-right: 6px; }
