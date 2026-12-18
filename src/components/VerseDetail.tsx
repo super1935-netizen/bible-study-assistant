@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Book, Chapter, Entity, Pos, Verse } from "../types";
 import { describeMorph, eraKo } from "../morph";
-import { refKeyToPos } from "../data";
+import { loadKeywordsFor, refKeyToPos, type Keyword } from "../data";
+import { hangulOnly, matchScore } from "../wordmatch";
 import { collectSources, describeError, getApiKey, summarize, uncitedLines, type Source } from "../ai";
 import Markdown from "./Markdown";
 import { SourceNote, SRC } from "./Sources";
 import { ParallelTab } from "./ParallelView";
 import CommentaryTab from "./CommentaryTab";
-import { KeywordCards, LatinPart, WordAi } from "./WordStudy";
+import { KeywordCard, KeywordCards, LatinPart, WordAi } from "./WordStudy";
 import { latinKo, origKo } from "../hangul";
 
 type Tab = "par" | "mh" | "refs" | "words" | "bg" | "ai";
@@ -26,6 +27,8 @@ interface Props {
 export default function VerseDetail({ book, ch, verse, onGo, onClose, onBookIntro, onSettings }: Props) {
   const [tab, setTabState] = useState<Tab>(() => (localStorage.getItem(TAB_KEY) as Tab) || "mh");
   const setTab = (t: Tab) => { setTabState(t); localStorage.setItem(TAB_KEY, t); };
+  const [pick, setPick] = useState<{ i: number; word: string } | null>(null);
+  useEffect(() => setPick(null), [verse]);
   const tabs: [Tab, string, number?][] = [
     ["mh", "해설"],
     ["par", "대조"],
@@ -39,10 +42,18 @@ export default function VerseDetail({ book, ch, verse, onGo, onClose, onBookIntr
       <header className="detail-head">
         <div>
           <div className="detail-ref">{book.ko} {ch.c}:{verse.v}</div>
-          <p className="detail-text">{verse.j ? `(개역한글은 이 절을 ${verse.j}절과 합쳐 번역했습니다. 본문은 ${verse.j}절에 있습니다.)` : verse.t}</p>
+          {verse.j ? <p className="detail-text">(개역한글은 이 절을 {verse.j}절과 합쳐 번역했습니다. 본문은 {verse.j}절에 있습니다.)</p> : (
+            <p className="detail-text tappable">
+              {verse.t.split(/(\s+)/).map((tok, i) => (/\S/.test(tok) && hangulOnly(tok)
+                ? <button key={i} className={`tok ${pick?.i === i ? "on" : ""}`} onClick={() => setPick(pick?.i === i ? null : { i, word: tok })}>{tok}</button>
+                : <span key={i}>{tok}</span>))}
+            </p>
+          )}
+          {!verse.j && !pick && <p className="muted small tap-hint">낱말을 누르면 뜻을 찾아 줍니다</p>}
         </div>
         <button className="icon" onClick={onClose} aria-label="닫기">✕</button>
       </header>
+      {pick && <WordPick key={`${verse.v}.${pick.i}`} word={pick.word} ch={ch} verse={verse} onClose={() => setPick(null)} onMore={() => { setPick(null); setTab("words"); }} onBg={() => { setPick(null); setTab("bg"); }} />}
       <nav className="tabs" role="tablist">
         {tabs.map(([id, label, n]) => (
           <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}>
@@ -155,8 +166,77 @@ function Refs({ ch, verse, onGo }: { ch: Chapter; verse: Verse; onGo: (p: Pos) =
   );
 }
 
+/** 본문의 낱말을 눌렀을 때: 이 절의 원어 가운데 우리말 뜻이 맞는 것을 찾아 보여 준다 */
+function WordPick({ word, ch, verse, onClose, onMore, onBg }: { word: string; ch: Chapter; verse: Verse; onClose: () => void; onMore: () => void; onBg: () => void }) {
+  const kw = useVerseKeywords(verse);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const clean = hangulOnly(word);
+  const ents = verse.e.map((id) => ch.ents[id]).filter((e) => e?.ko && clean.startsWith(hangulOnly(e.ko)));
+  const items: { w: Verse["w"][number]; k: Keyword; s: number }[] = [];
+  if (kw) {
+    const seen = new Set<string>();
+    for (const w of verse.w) {
+      const k = kw[w[3].slice(0, 5)];
+      if (!k || seen.has(k.id)) continue;
+      seen.add(k.id);
+      items.push({ w, k, s: matchScore(clean, k.ko) });
+    }
+  }
+  const best = Math.max(0, ...items.map((x) => x.s));
+  const hits = best > 0 ? items.filter((x) => x.s >= Math.max(1, best - 1)).sort((a, b) => b.s - a.s).slice(0, 3) : [];
+  const shown = chosen ? items.filter((x) => x.k.id === chosen) : hits;
+  return (
+    <section className="word-pick" aria-label={`‘${word}’의 뜻`}>
+      <header>
+        <strong>‘{word}’</strong>
+        <button className="icon" onClick={onClose} aria-label="낱말 뜻 닫기">✕</button>
+      </header>
+      {!kw ? <p className="muted small">찾는 중…</p> : verse.w.length === 0 ? (
+        <p className="muted small">이 절은 원어 자료가 연결되지 않아 낱말 뜻을 찾을 수 없습니다.</p>
+      ) : (
+        <>
+          {ents.map((e) => (
+            <p key={e.id} className="small">
+              <span className={`badge ${e.kind}`}>{e.kind === "place" ? "지명" : e.kind === "person" ? "인물" : "고유명사"}</span> <b>{e.ko}</b> — {e.brief ?? "인물·지명 자료가 있습니다."} <button className="link" onClick={onBg}>배경 탭에서 보기</button>
+            </p>
+          ))}
+          {!chosen && hits.length > 0 && (
+            <p className="muted small">이 절의 원어 낱말 가운데 우리말 뜻이 ‘{word}’와 겹치는 것입니다(자동 짝짓기라 틀릴 수 있습니다).</p>
+          )}
+          {!chosen && hits.length === 0 && !ents.length && (
+            <p className="muted small">‘{word}’에 맞는 원어 낱말을 자동으로 찾지 못했습니다. 조사·어미가 붙었거나 옛말(예: 가라사대)이면 그럴 수 있습니다. 아래에서 이 절의 원어 낱말을 골라 보세요.</p>
+          )}
+          {shown.map(({ w, k }) => <KeywordCard key={k.id} w={w} k={k} />)}
+          <details className="pick-all" open={!hits.length && !ents.length}>
+            <summary className="small">이 절의 원어 낱말 모두 보기 ({items.length})</summary>
+            <div className="chips">
+              {items.map(({ k }) => (
+                <button key={k.id} className={`chip ${chosen === k.id ? "on" : ""}`} onClick={() => setChosen(chosen === k.id ? null : k.id)}>{k.ko}</button>
+              ))}
+            </div>
+            <button className="link small" onClick={onMore}>원어 탭에서 단어별로 자세히 보기</button>
+          </details>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** 이 절 원어 낱말들의 우리말 풀이(핵심·간추린·짧은 풀이) */
+function useVerseKeywords(verse: Verse) {
+  const [kw, setKw] = useState<Record<string, Keyword> | null>(null);
+  useEffect(() => {
+    let live = true;
+    setKw(null);
+    loadKeywordsFor(verse.w.map((w) => w[3])).then((m) => live && setKw(m)).catch(() => live && setKw({}));
+    return () => { live = false; };
+  }, [verse]);
+  return kw;
+}
+
 function Words({ book, ch, verse }: { book: Book; ch: Chapter; verse: Verse }) {
   const [open, setOpen] = useState<number | null>(null);
+  const kw = useVerseKeywords(verse);
   if (verse.j) return <p className="empty">이 절은 개역한글에서 {verse.j}절과 합쳐 번역되었습니다. {verse.j}절의 원어 자료를 보세요.</p>;
   if (!verse.w.length) return <p className="empty">이 절은 원문과 절 구분이 달라 원어 자료를 연결하지 못했습니다.</p>;
   const heb = ch.b <= 39;
@@ -164,22 +244,24 @@ function Words({ book, ch, verse }: { book: Book; ch: Chapter; verse: Verse }) {
     <div>
       <KeywordCards verse={verse} />
       <h3 className="section-title">원문 단어</h3>
-      <p className="muted small">원문 단어를 순서대로 보여 줍니다. 초록 기울임 글자는 불가타(라틴어)에서 그 단어에 대응하는 말입니다. 한글 발음은 규칙으로 바꾼 참고용 표기입니다(헬라어는 에라스무스식, 라틴어는 고전식, 히브리어는 STEPBible 음역 기준). 단어를 누르면 원어·라틴어 사전 뜻이 나옵니다. {heb ? "히브리어는 오른쪽에서 왼쪽으로 읽습니다." : ""}</p>
+      <p className="muted small">원문 단어를 순서대로 보여 줍니다. 초록 기울임 글자는 불가타(라틴어)에서 그 단어에 대응하는 말입니다. 한글 발음은 규칙으로 바꾼 참고용 표기입니다(헬라어는 에라스무스식, 라틴어는 고전식, 히브리어는 STEPBible 음역 기준). 단어 옆 굵은 글자는 우리말 뜻이고, 단어를 누르면 원어·라틴어 사전 뜻이 나옵니다. {heb ? "히브리어는 오른쪽에서 왼쪽으로 읽습니다." : ""}</p>
       <ul className="words">
         {verse.w.map((w, i) => {
           const lx = ch.lex[w[3]];
+          const k = kw?.[w[3].slice(0, 5)];
           return (
             <li key={i} className={open === i ? "open" : ""}>
               <button onClick={() => setOpen(open === i ? null : i)}>
                 <span className="w-orig" dir={heb ? "rtl" : "ltr"} lang={heb ? "he" : "grc"}>{w[0]}</span>
                 <span className="w-tr">{w[1]}<span className="w-ko" lang="ko">{origKo(w[0], w[1], heb)}</span></span>
-                <span className="w-en" lang="en">{w[2]}</span>
+                <span className="w-en">{k && <b className="w-mean" lang="ko">{k.ko}</b>}<span lang="en">{w[2]}</span></span>
                 {w[7] && <span className="w-la"><i lang="la">{w[7]}</i> <span className="w-ko" lang="ko">{latinKo(w[7])}</span></span>}
                 {w[6] && <span className={`badge ms ${w[6]}`} title={w[6] === "TR" ? "공인 본문(TR)에만 있는 단어" : "비평 본문(NA)에만 있는 단어"}>{w[6] === "TR" ? "TR만" : "NA만"}</span>}
               </button>
               {open === i && (
                 <div className="lex">
                   <dl>
+                    {k && (<><dt>우리말 뜻</dt><dd lang="ko"><b>{k.ko}</b>{k.body[0] ? <> — {k.body[0][1]}</> : null}</dd></>)}
                     <dt>형태</dt><dd>{describeMorph(w[4])} <code>{w[4]}</code></dd>
                     {lx && (<><dt>기본형</dt><dd><span dir={heb ? "rtl" : "ltr"} className="w-lemma">{lx.lemma}</span> ({lx.tr} · <span lang="ko">{origKo(lx.lemma, lx.tr, heb)}</span>)</dd></>)}
                     <dt>번호</dt><dd><code>{w[3]}</code> (Strong 확장 번호)</dd>

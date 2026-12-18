@@ -100,3 +100,36 @@ export function refKeyToPos(k: string) {
   const [b, c, v] = k.split("-")[0].split(".").map(Number);
   return { b, c, v };
 }
+
+/** 이 절(또는 여러 원어 번호)의 낱말 풀이: 핵심·간추린 풀이를 먼저, 없으면 짧은 풀이 */
+export async function loadKeywordsFor(strongs: string[]): Promise<Record<string, Keyword>> {
+  const main = await loadKeywords().catch(() => ({} as Record<string, Keyword>));
+  const keys = [...new Set(strongs.map((s) => s.slice(0, 5)))];
+  const extra = await loadShortKeywords(keys.filter((k) => !main[k]));
+  const out: Record<string, Keyword> = {};
+  for (const k of keys) { const e = main[k] ?? extra[k]; if (e) out[k] = e; }
+  return out;
+}
+
+/** 찾아보기 목록 한 줄: [키, 우리말 뜻, 원어, 음역(로마자), 라틴어, 종류(0 핵심 · 1 간추린 · 2 짧은), 한글 발음(정리해 둔 경우)] */
+export type KwRow = [key: string, ko: string, orig: string, tl: string, la: string, kind: 0 | 1 | 2, tr: string];
+let kwRows: Promise<KwRow[]> | null = null;
+export function loadKeywordIndex(): Promise<KwRow[]> {
+  kwRows ??= fetch(`${base}data/search/kw.json`).then((r) => {
+    if (!r.ok) throw new Error("낱말 찾아보기 자료를 불러오지 못했습니다");
+    return r.json();
+  });
+  kwRows.catch(() => { kwRows = null; });
+  return kwRows;
+}
+
+/** 개역한글 전체 본문: [책][장][절] (검색용) */
+let krv: Promise<string[][][]> | null = null;
+export function loadFullText(): Promise<string[][][]> {
+  krv ??= fetch(`${base}data/search/krv.json`).then((r) => {
+    if (!r.ok) throw new Error("본문 검색 자료를 불러오지 못했습니다");
+    return r.json();
+  });
+  krv.catch(() => { krv = null; });
+  return krv;
+}

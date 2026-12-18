@@ -4,6 +4,7 @@ import { loadBooks, loadChapter, parseReference } from "./data";
 import { getApiKey, MODEL, setApiKey } from "./ai";
 import Picker from "./components/Picker";
 import VerseDetail from "./components/VerseDetail";
+import SearchPanel from "./components/SearchPanel";
 import { SourceNote, SRC } from "./components/Sources";
 import { ParallelLines, VERSIONS, type VersionKey } from "./components/ParallelView";
 
@@ -22,6 +23,7 @@ export default function App() {
   const [intro, setIntro] = useState(false);
   const [settings, setSettings] = useState(false);
   const [query, setQuery] = useState("");
+  const [found, setFound] = useState<string | null>(null);
   const [font, setFont] = useState(() => Number(localStorage.getItem("font") ?? 18));
   const readRef = useRef<HTMLDivElement>(null);
   const [show, setShow] = useState<Record<VersionKey, boolean>>(() => JSON.parse(localStorage.getItem("par_show") ?? "null") ?? { en: false, o: false, la: false });
@@ -80,7 +82,9 @@ export default function App() {
   function search(e: React.FormEvent) {
     e.preventDefault();
     const p = parseReference(query, books);
-    if (p) { go(p); setQuery(""); } else setError(`"${query}"을(를) 찾지 못했습니다. 예: 룻 1:1, 요한복음 3:16`);
+    if (p) { go(p); setQuery(""); return; }
+    const q = query.trim();
+    if (q) { setError(""); setFound(q); (document.activeElement as HTMLElement | null)?.blur(); }
   }
   const prev = () => book && (pos.c > 1 ? go({ b: pos.b, c: pos.c - 1, v: null }) : pos.b > 1 && go({ b: pos.b - 1, c: books[pos.b - 2].verses.length, v: null }));
   const next = () => book && (pos.c < book.verses.length ? go({ b: pos.b, c: pos.c + 1, v: null }) : pos.b < 66 && go({ b: pos.b + 1, c: 1, v: null }));
@@ -92,7 +96,7 @@ export default function App() {
           {book ? `${book.ko} ${pos.c}장` : "불러오는 중"} <span aria-hidden>▾</span>
         </button>
         <form className="search" onSubmit={search}>
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="구절 이동 (예: 룻 1:16)" aria-label="구절 이동" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} type="search" enterKeyHint="search" placeholder="구절·단어 검색 (룻 1:16, 온유)" aria-label="구절 이동 또는 단어 검색" />
         </form>
         <button className="icon" onClick={() => setSettings(true)} aria-label="설정">⚙</button>
       </header>
@@ -144,6 +148,7 @@ export default function App() {
       {picker && books.length > 0 && (
         <Picker books={books} current={pos.b} onClose={() => setPicker(false)} onPick={(b, c) => { setPicker(false); go({ b, c, v: null }); }} />
       )}
+      {found && books.length > 0 && <SearchPanel q={found} books={books} onGo={go} onClose={() => setFound(null)} />}
       {intro && book && <BookIntro book={book} onClose={() => setIntro(false)} />}
       {settings && <Settings font={font} setFont={setFont} onClose={() => setSettings(false)} />}
     </div>

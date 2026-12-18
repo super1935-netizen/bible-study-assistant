@@ -590,3 +590,5 @@ from make_keywords import make as make_keywords
 make_keywords(OUT)
 print("태그는 있으나 인물·지명 항목을 못 찾은 수:", len(TAGMISS), "종류", len({t for t, _ in TAGMISS}), sorted({t for t, _ in TAGMISS})[:40])
 print("완료")
+from make_search import make as make_search
+make_search(OUT)
