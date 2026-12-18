@@ -47,10 +47,23 @@ export default function App() {
     return () => { alive = false; };
   }, [pos]);
 
+  // 마지막으로 본 절. 해설 창을 닫아도(같은 장) 그 절 자리에 머물게 한다.
+  const lastVerse = useRef<Pos | null>(JSON.parse(localStorage.getItem("last_verse") ?? "null"));
   useEffect(() => {
     if (!ch || ch.b !== pos.b || ch.c !== pos.c) return;
-    if (pos.v) document.getElementById(`v${pos.v}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
-    else readRef.current?.scrollTo({ top: 0 });
+    const prev = lastVerse.current;
+    if (pos.v) {
+      lastVerse.current = pos;
+      localStorage.setItem("last_verse", JSON.stringify(pos));
+      document.getElementById(`v${pos.v}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+    } else if (prev && prev.b === pos.b && prev.c === pos.c && prev.v) {
+      // 창이 닫히며 아래 여백이 줄어든 뒤에 다시 맞춘다
+      requestAnimationFrame(() => document.getElementById(`v${prev.v}`)?.scrollIntoView({ block: "center" }));
+    } else {
+      lastVerse.current = null;
+      localStorage.removeItem("last_verse");
+      readRef.current?.scrollTo({ top: 0 });
+    }
   }, [ch, pos]);
 
   useEffect(() => { document.documentElement.style.setProperty("--read-size", `${font}px`); localStorage.setItem("font", String(font)); }, [font]);
