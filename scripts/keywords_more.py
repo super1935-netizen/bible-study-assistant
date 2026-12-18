@@ -20,11 +20,26 @@ H = "히브리어: STEPBible TBESH(Brown-Driver-Briggs 요약) · 라틴어: Lew
 LEMMA_FIX = {
     "aer": "aes", "arieto": "aries", "castrum": "castra", "claudeo": "claudo", "coepio": "coepi",
     "laeto": "laetor", "longinquo": "longinquus", "pello": "pellis", "recta": "rectus", "vineus": "vinea",
+    "uinea": "vinea", "mella": "mel", "pecu": "pecus", "votus": "votum", "puellus": "puella",
+    "candelaber": "candelabrum", "mensus": "metior",
+    # 분사꼴을 동사 기본형으로 모은다
+    "consurgens": "consurgo", "timens": "timeo", "dormiens": "dormio", "convocans": "convoco",
+    "exprobrans": "exprobro", "blasphemans": "blasphemo", "fluens": "fluo", "lotus": "lavo",
+    "unctus": "ungo", "vinctus": "vincio", "scissus": "scindo", "dispersus": "dispergo",
+    "confirmatus": "confirmo", "accinctus": "accingo", "iustificatus": "iustifico", "consummatus": "consummo",
+    "sanatus": "sano", "impletus": "impleo", "vastatus": "vasto", "turbatus": "turbo",
+    "contestatus": "contestor",
+}
+# 특정 낱말에서만 틀리는 기본형 (lugeo/luceo는 완료형 luxit이 같다)
+STRONG_LEMMA_FIX = {
+    ("H0056", "luceo"): "lugeo", ("G2246", "solus"): "sol", ("H0983", "securis"): "securus",
+    ("H6833", "avus"): "avis", ("H6833", "aveo"): "avis", ("H1280", "serus"): "sera", ("H1516", "vallum"): "vallis",
 }
 # 짝짓기에서 자주 끼어드는 기능어(원어 낱말의 번역이 아님)
 LATIN_SKIP = set(
     "quisque unusquisque iste ita iuxta apud mecum quis quilibet aut sic similiter dum ideo statim contra "
-    "adversus secus donec usque iterum ultra singulus intrinsecus quando antequam alioqui at confestim procul".split()
+    "adversus secus donec usque iterum ultra singulus intrinsecus quando antequam alioqui at confestim procul "
+    "circa hinc numquid an suo urens".split()
 )
 
 
@@ -58,7 +73,8 @@ def scan(data_dir):
                 s = w[3][:5]
                 occ[s] += 1
                 if len(w) > 8 and w[8]:
-                    lat[s][LEMMA_FIX.get(w[8], w[8])] += 1
+                    l = LEMMA_FIX.get(w[8], w[8])
+                    lat[s][STRONG_LEMMA_FIX.get((s, l), l)] += 1
                 cur = first[s].get(b)
                 if cur is None or (c, v["v"]) < cur:
                     first[s][b] = (c, v["v"])
