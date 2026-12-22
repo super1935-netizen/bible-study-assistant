@@ -39,7 +39,7 @@ export default function GoldenBell() {
   const wrongQs = all.filter((q) => wrong.includes(q.id));
   const home = () => { setView("home"); setWrong(store.wrong()); };
 
-  if (view === "host" && game) return <Host game={game} onChange={saveGame} onExit={home} onEnd={() => { saveGame(null); home(); }} />;
+  if (view === "host" && game) return <Host key={game.i} game={game} onChange={saveGame} onExit={home} onEnd={() => { saveGame(null); home(); }} />;
   if (view === "solo") return <Solo qs={qs} onExit={home} />;
   if (view === "sheet") return <Sheet qs={qs} onExit={home} />;
   if (view === "manage") return <Manage mine={mine} setMine={setMine} onExit={home} />;

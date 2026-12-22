@@ -1,14 +1,21 @@
 import { useState } from "react";
 import { describeError, getApiKey, setApiKey } from "../ai";
-import { answerText, clean, LEVELS, refOf, verseText, type Question } from "./quiz";
+import { answerText, clean, LEVELS, refOf, safeUrl, verseText, type Question } from "./quiz";
 import { fromLecture } from "./lecture";
 
+/** 유튜브 검색으로 확인한 히브리서 강의. 제목과 주소만 있고 강의 내용은 들어 있지 않다 */
+const LECTURES = [
+  { speaker: "홍정현 목사", title: "(구) 성경아카데미 신약 59. 히브리서 (2011년 9월 15일)", url: "https://www.youtube.com/watch?v=giH81nLIWNE" },
+  { speaker: "이상욱 목사", title: "성경아카데미 히브리서 (2020년 7월 23일)", url: "https://www.youtube.com/watch?v=h93flJi4s3U" },
+  { speaker: "이상욱 목사", title: "예수를 깊이 생각하라, 히브리서 3장 (2022년 6월 26일)", url: "https://www.youtube.com/watch?v=W7TGo9lvFUg" },
+  { speaker: "홍정현 목사", title: "히브리서 6장 약속의 하나님 (2008년 11월 19일)", url: "https://www.youtube.com/watch?v=VxBeJkfftFI" },
+];
 const SPEAKERS = ["홍정현 목사", "이상욱 목사"];
 
 export default function Manage({ mine, setMine, onExit }: { mine: Question[]; setMine: (q: Question[]) => void; onExit: () => void }) {
-  const [speaker, setSpeaker] = useState(SPEAKERS[0]);
-  const [title, setTitle] = useState("");
-  const [url, setUrl] = useState("");
+  const [speaker, setSpeaker] = useState(LECTURES[0].speaker);
+  const [title, setTitle] = useState(LECTURES[0].title);
+  const [url, setUrl] = useState(LECTURES[0].url);
   const [body, setBody] = useState("");
   const [n, setN] = useState(10);
   const [key, setKey] = useState(getApiKey());
@@ -55,8 +62,16 @@ export default function Manage({ mine, setMine, onExit }: { mine: Question[]; se
     <main className="manage">
       <header><button onClick={onExit}>첫 화면으로</button></header>
       <h1>강의로 문제 만들기</h1>
-      <p>유튜브 영상의 “스크립트 표시”에 나오는 자막이나 직접 적은 노트를 붙여 넣으세요. 이 앱은 영상을 직접 듣지 못합니다.</p>
+      <p>유튜브 영상 설명을 펼쳐 “스크립트 표시”를 누르면 자막이 나옵니다(자막이 있는 영상만). 그 자막이나 직접 적은 노트를 붙여 넣으세요. 이 앱은 영상을 직접 듣지 못합니다.</p>
       <section>
+        <label>강의 고르기 <select value={LECTURES.findIndex((l) => l.url === url)} onChange={(e) => {
+          const l = LECTURES[+e.target.value] ?? { speaker: "", title: "", url: "" };
+          setSpeaker(l.speaker); setTitle(l.title); setUrl(l.url);
+        }}>
+          {LECTURES.map((l, i) => <option key={l.url} value={i}>{l.speaker} · {l.title}</option>)}
+          <option value={-1}>다른 강의</option>
+        </select></label>
+        {safeUrl(url) && <p><a href={safeUrl(url)} target="_blank" rel="noreferrer">유튜브에서 이 강의 열기</a></p>}
         <label>강사 <input list="speakers" value={speaker} onChange={(e) => setSpeaker(e.target.value)} /></label>
         <datalist id="speakers">{SPEAKERS.map((s) => <option key={s} value={s} />)}</datalist>
         <label>강의 제목 <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="히브리서 1강" /></label>

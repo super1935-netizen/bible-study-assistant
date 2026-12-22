@@ -12,17 +12,17 @@ function beep(freq: number, ms: number) {
   } catch { /* 소리를 못 내는 기기에서는 화면만 쓴다 */ }
 }
 
+/** 문제마다 key를 달리해 새로 그린다. 그래야 넘기는 순간에 다음 문제의 정답이 비치지 않는다 */
 export default function Host({ game, onChange, onExit, onEnd }: { game: Game; onChange: (g: Game) => void; onExit: () => void; onEnd: () => void }) {
   const q = game.qs[game.i];
   const [ms, setMs] = useState(game.sec * 1000);
   const [run, setRun] = useState(false);
   const [open, setOpen] = useState(false);
-  const [sound, setSound] = useState(true);
+  const [sound, setSound] = useState(() => localStorage.getItem("gb_sound") !== "off");
   const end = useRef(0);
   const last = useRef(0);
   const s = Math.ceil(ms / 1000);
 
-  useEffect(() => { setMs(game.sec * 1000); setRun(false); setOpen(false); }, [game.i, game.sec]);
   useEffect(() => {
     if (!run) return;
     const t = setInterval(() => setMs(Math.max(0, end.current - Date.now())), 100);
@@ -66,7 +66,7 @@ export default function Host({ game, onChange, onExit, onEnd }: { game: Game; on
         <button onClick={onExit}>나가기</button>
         <strong>{game.i + 1} <span>/ {game.qs.length}</span></strong>
         <span>난이도 {q.lv}</span>
-        <button onClick={() => setSound(!sound)} aria-pressed={sound}>소리 {sound ? "켬" : "끔"}</button>
+        <button onClick={() => { localStorage.setItem("gb_sound", sound ? "off" : "on"); setSound(!sound); }} aria-pressed={sound}>소리 {sound ? "켬" : "끔"}</button>
         {document.fullscreenEnabled && <button onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())}>전체 화면</button>}
       </header>
       <div className="board">
