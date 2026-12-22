@@ -215,3 +215,4 @@ mark { background: #f6e3a1; color: inherit; border-radius: 3px; padding: 0 1px; 
 }
 .base-form { margin: 4px 0 8px; }
 .base-form b { font-size: 1.05em; }
+.gb-link { text-decoration: none; font-size: 18px; padding: 6px 4px; }

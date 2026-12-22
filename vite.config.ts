@@ -4,6 +4,7 @@ import { VitePWA } from "vite-plugin-pwa";
 
 export default defineConfig({
   base: "./",
+  build: { rollupOptions: { input: { main: "index.html", goldenbell: "goldenbell.html" } } },
   plugins: [
     react(),
     VitePWA({
@@ -24,7 +25,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ["**/*.{js,css,html,svg,png}", "data/books.json"],
+        globPatterns: ["**/*.{js,css,html,svg,png,webmanifest}", "data/books.json"],
         runtimeCaching: [
           {
             // 장별 데이터는 읽은 장만 기기에 저장해 다음에는 오프라인으로 열린다

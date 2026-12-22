@@ -98,6 +98,7 @@ export default function App() {
         <form className="search" onSubmit={search}>
           <input value={query} onChange={(e) => setQuery(e.target.value)} type="search" enterKeyHint="search" placeholder="구절·단어 검색 (룻 1:16, 온유)" aria-label="구절 이동 또는 단어 검색" />
         </form>
+        <a className="gb-link" href="./goldenbell.html" aria-label="성경 골든벨" title="성경 골든벨">🔔</a>
         <button className="icon" onClick={() => setSettings(true)} aria-label="설정">⚙</button>
       </header>
 

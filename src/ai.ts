@@ -56,7 +56,7 @@ const SYSTEM = `당신은 성경 공부 자료를 정리하는 도우미입니�
 ## 함께 볼 구절
 각 절은 짧은 문단이나 글머리표로 쓰고, 전체 600자 안팎으로 간결하게 씁니다.`;
 
-async function streamClaude(system: string, prompt: string, onText: (t: string) => void): Promise<string> {
+export async function streamClaude(system: string, prompt: string, onText: (t: string) => void): Promise<string> {
   const apiKey = getApiKey();
   if (!apiKey) throw new Error("설정에서 Anthropic API 키를 먼저 입력해 주세요.");
   // 개인용 앱이라 사용자 본인의 키를 기기에만 저장해 브라우저에서 바로 호출한다.

@@ -1,0 +1,92 @@
+:root { --board: #14342b; --chalk: #f3f1e7; --bell: #f2c14e; --dim: #a9c0b5; --edge: #3a5f52; --red: #ff8a75;
+  color-scheme: dark; font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif; background: var(--board); color: var(--chalk); word-break: keep-all; overflow-wrap: anywhere; }
+* { box-sizing: border-box; }
+body { margin: 0; line-height: 1.55; }
+a { color: var(--bell); }
+button, input, select, textarea, .file { font: inherit; color: inherit; background: transparent; border: 1px solid var(--edge); border-radius: 6px; padding: 9px 14px; min-height: 44px; }
+input, select, textarea { width: 100%; background: #0e2720; }
+button, .file { cursor: pointer; }
+button:hover, .file:hover { border-color: var(--bell); }
+button:disabled { opacity: .45; cursor: default; }
+button.main { background: var(--bell); border-color: var(--bell); color: #14342b; font-weight: 700; }
+:focus-visible { outline: 3px solid var(--chalk); outline-offset: 2px; }
+label { display: block; color: var(--dim); }
+label input, label select, label textarea { color: var(--chalk); margin-top: 4px; }
+h1 { line-height: 1.25; margin: 0; text-wrap: balance; }
+h2 { font-size: 1.1rem; margin: 0 0 12px; }
+section { margin: 32px 0; }
+.fine { color: var(--dim); font-size: .88rem; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.home, .solo, .manage { max-width: 720px; margin: 0 auto; padding: max(16px, env(safe-area-inset-top)) 18px 60px; }
+.home h1 { font-size: clamp(2.2rem, 9vw, 3.6rem); color: var(--bell); margin-top: 20px; }
+.lead { font-size: 1.25rem; margin: 4px 0 0; }
+.back { display: inline-block; padding: 8px 0; }
+.resume { border: 1px solid var(--bell); border-radius: 6px; padding: 12px 14px; }
+.set { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.set button[aria-pressed="true"], .picks button[aria-pressed="true"] { background: var(--chalk); color: var(--board); border-color: var(--chalk); font-weight: 600; }
+.chapters { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); margin-bottom: 0; }
+.chapters button { padding-inline: 4px; }
+.links button { border: 0; color: var(--bell); padding: 6px 12px 6px 0; }
+.nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; align-items: end; margin: 16px 0; }
+.check { display: flex; align-items: center; gap: 8px; color: inherit; min-height: 44px; }
+.check input { width: 20px; height: 20px; min-height: 0; margin: 0; accent-color: var(--bell); }
+.starts { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+.starts button { text-align: left; font-size: 1.1rem; font-weight: 700; padding: 14px 16px; }
+.starts .main { grid-column: 1 / -1; font-size: 1.35rem; }
+.starts small { display: block; font-size: .85rem; font-weight: 400; }
+
+.stage { min-height: 100dvh; display: flex; flex-direction: column; padding: max(12px, env(safe-area-inset-top)) clamp(14px, 3vw, 48px) max(12px, env(safe-area-inset-bottom)); }
+.stage header, .solo header, .manage header { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.stage header strong { font-size: 1.5rem; color: var(--bell); margin-right: auto; }
+.stage header strong span { color: var(--dim); font-size: 1rem; }
+.board { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 24px 0; }
+.stage .question { font-size: clamp(1.7rem, 4.6vw, 4.2rem); line-height: 1.4; font-weight: 700; margin: 0; max-width: 24em; text-wrap: pretty; }
+.choices { font-size: clamp(1.3rem, 3vw, 2.6rem); margin: 20px 0 0; padding-left: 1.6em; }
+.ox-hint { font-size: clamp(1.1rem, 2.2vw, 1.8rem); color: var(--dim); margin: 16px 0 0; }
+.evidence { margin-top: 24px; border-top: 1px solid var(--edge); padding-top: 16px; }
+.evidence p { margin: 0 0 10px; }
+.evidence .answer { color: var(--bell); font-weight: 800; font-size: 1.6rem; }
+.stage .answer { font-size: clamp(2rem, 5.4vw, 4.8rem); line-height: 1.25; }
+.stage .verse { font-size: clamp(1rem, 1.9vw, 1.6rem); max-width: 46em; }
+.clock { position: relative; height: 64px; border: 1px solid var(--edge); border-radius: 6px; overflow: hidden; display: grid; place-items: center; margin-bottom: 14px; }
+.clock i { position: absolute; inset: 0; background: #2b6350; transform-origin: left; }
+.clock b { position: relative; font-size: 2.2rem; font-variant-numeric: tabular-nums; }
+.clock.hurry i { background: #93382b; }
+.stage footer { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; }
+.alive { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.alive input { width: 5em; text-align: center; font-weight: 700; }
+.keys { color: var(--dim); font-size: .85rem; margin: 10px 0 0; }
+@media (hover: none) { .keys { display: none; } }
+@media (max-width: 640px) { .stage .controls { width: 100%; } .stage .controls button { flex: 1 1 auto; padding-inline: 8px; white-space: nowrap; } }
+
+.solo header strong { margin-right: auto; }
+.solo .question { font-size: 1.5rem; font-weight: 700; line-height: 1.45; }
+.solo form { display: grid; gap: 10px; }
+.solo form input { font-size: 1.2rem; }
+.solo h1 { margin-top: 40px; }
+.picks { display: grid; gap: 10px; }
+.picks button { font-size: 1.15rem; text-align: left; }
+.right { color: var(--bell); margin-top: 24px; } .wrong { color: var(--red); margin-top: 24px; }
+.solo .controls { margin-top: 20px; }
+
+.manage h1 { margin-top: 24px; }
+.manage label { margin: 12px 0; }
+.manage .nums label { margin: 0; }
+.msg:empty { display: none; }
+.msg { border-left: 3px solid var(--bell); padding-left: 12px; }
+.list { list-style: none; padding: 0; }
+.list li { border-top: 1px solid var(--edge); padding: 14px 0; }
+.list p { margin: 0 0 6px; }
+.manage label.file { margin: 0; color: inherit; position: relative; overflow: hidden; }
+.file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.file:focus-within { outline: 3px solid var(--chalk); }
+
+.sheet { background: #fff; color: #111; color-scheme: light; min-height: 100dvh; padding: 24px clamp(16px, 5vw, 60px); }
+.sheet section { max-width: 760px; margin: 24px auto; }
+.sheet .controls { max-width: 760px; margin: 0 auto; }
+.sheet h1 { font-size: 1.6rem; }
+.sheet li { margin: 0 0 14px; break-inside: avoid; }
+.sheet .opts, .sheet .line { display: block; margin-top: 6px; }
+.sheet .line { border-bottom: 1px solid #999; max-width: 22em; }
+.answers li { margin-bottom: 6px; }
+@media print { .no-print { display: none !important; } :root { background: #fff; } .sheet { padding: 0; } .answers { break-before: page; } @page { margin: 16mm; } }
