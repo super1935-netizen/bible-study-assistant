@@ -8,7 +8,7 @@ export default function Sheet({ qs, onExit }: { qs: Question[]; onExit: () => vo
         <h1>히브리서 골든벨 문제</h1>
         <p>이름: ____________________</p>
         <ol>{qs.map((q) => (
-          <li key={q.id}>{q.q} {q.k === "OX" && "(O, X)"}
+          <li key={q.id}>{q.lec?.speaker && `[${q.lec.speaker} 강의] `}{q.q} {q.k === "OX" && "(O, X)"}
             {q.k === "객" && <span className="opts">{q.ch.map((c, i) => `${i + 1}) ${c}`).join("   ")}</span>}
             <span className="line">답: </span></li>
         ))}</ol>

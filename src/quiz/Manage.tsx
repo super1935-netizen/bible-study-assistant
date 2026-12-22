@@ -3,7 +3,7 @@ import { describeError, getApiKey, setApiKey } from "../ai";
 import { answerText, clean, LEVELS, refOf, safeUrl, verseText, type Question } from "./quiz";
 import { fromLecture } from "./lecture";
 
-/** 유튜브 검색으로 확인한 히브리서 강의. 제목과 주소만 있고 강의 내용은 들어 있지 않다 */
+/** 유튜브 검색으로 확인한 히브리서 강의. 앞의 두 강의로 만든 문제는 bank.json에 있다 */
 const LECTURES = [
   { speaker: "홍정현 목사", title: "(구) 성경아카데미 신약 59. 히브리서 (2011년 9월 15일)", url: "https://www.youtube.com/watch?v=giH81nLIWNE" },
   { speaker: "이상욱 목사", title: "성경아카데미 히브리서 (2020년 7월 23일)", url: "https://www.youtube.com/watch?v=h93flJi4s3U" },

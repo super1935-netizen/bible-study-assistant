@@ -65,7 +65,7 @@ export default function Host({ game, onChange, onExit, onEnd }: { game: Game; on
       <header>
         <button onClick={onExit}>나가기</button>
         <strong>{game.i + 1} <span>/ {game.qs.length}</span></strong>
-        <span>난이도 {q.lv}</span>
+        <span>{q.lec?.speaker && `${q.lec.speaker} 강의 · `}난이도 {q.lv}</span>
         <button onClick={() => { localStorage.setItem("gb_sound", sound ? "off" : "on"); setSound(!sound); }} aria-pressed={sound}>소리 {sound ? "켬" : "끔"}</button>
         {document.fullscreenEnabled && <button onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())}>전체 화면</button>}
       </header>

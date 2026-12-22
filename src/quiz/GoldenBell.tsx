@@ -6,7 +6,8 @@ import Manage from "./Manage";
 import Sheet from "./Sheet";
 
 type View = "home" | "host" | "solo" | "sheet" | "manage";
-type Src = "본문" | "강의·내 문제" | "모두";
+type Src = "모두" | "강의" | "본문" | "내 문제";
+const LECTURE_COUNT = BANK.filter((q) => q.lec).length;
 const toggle = <T,>(xs: T[], x: T) => (xs.includes(x) ? xs.filter((y) => y !== x) : [...xs, x]);
 
 export default function GoldenBell() {
@@ -14,7 +15,7 @@ export default function GoldenBell() {
   const [mine, setMineState] = useState<Question[]>(store.mine);
   const [chs, setChs] = useState<number[]>(() => Array.from({ length: 13 }, (_, i) => i + 1));
   const [lvs, setLvs] = useState<Level[]>(["중", "상"]);
-  const [src, setSrc] = useState<Src>("모두");
+  const [src, setSrc] = useState<Src>("강의");
   const [speaker, setSpeaker] = useState("");
   const [n, setN] = useState(20);
   const [sec, setSec] = useState(30);
@@ -26,9 +27,9 @@ export default function GoldenBell() {
   const setMine = (q: Question[]) => { store.setMine(q); setMineState(q); };
 
   const all = useMemo(() => [...BANK, ...mine], [mine]);
-  const speakers = [...new Set(mine.map((q) => q.lec?.speaker).filter((s): s is string => !!s))];
+  const speakers = [...new Set(all.map((q) => q.lec?.speaker).filter((s): s is string => !!s))];
   const pool = all.filter((q) => chs.includes(q.c) && lvs.includes(q.lv)
-    && (src === "모두" || (src === "본문" ? !q.mine : q.mine && (!speaker || q.lec?.speaker === speaker))));
+    && (src === "모두" || (src === "본문" ? !q.mine && !q.lec : src === "내 문제" ? !!q.mine : !!q.lec && (!speaker || q.lec.speaker === speaker))));
   const pick = () => {
     const s = shuffle(pool);
     const got = s.slice(0, n);
@@ -66,9 +67,9 @@ export default function GoldenBell() {
           {LEVELS.map((l) => <button key={l} aria-pressed={lvs.includes(l)} onClick={() => setLvs(toggle(lvs, l))}>난이도 {l}</button>)}
         </div>
         <div className="set" role="group" aria-label="문제 종류">
-          {(["모두", "본문", "강의·내 문제"] as Src[]).map((s) => <button key={s} aria-pressed={src === s} onClick={() => setSrc(s)}>{s}</button>)}
+          {(["모두", "강의", "본문", "내 문제"] as Src[]).map((s) => <button key={s} aria-pressed={src === s} onClick={() => setSrc(s)}>{s}</button>)}
         </div>
-        {src === "강의·내 문제" && speakers.length > 0 && (
+        {src === "강의" && speakers.length > 0 && (
           <label>강사 <select value={speaker} onChange={(e) => setSpeaker(e.target.value)}><option value="">모두</option>{speakers.map((s) => <option key={s}>{s}</option>)}</select></label>
         )}
         <div className="nums">
@@ -91,7 +92,7 @@ export default function GoldenBell() {
         {wrongQs.length > 0 && <button onClick={() => { setQs(shuffle(wrongQs)); setView("solo"); }}>틀린 문제 다시 풀기<small>{wrongQs.length}개</small></button>}
         <button onClick={() => setView("manage")}>강의로 문제 만들기<small>홍정현 · 이상욱 목사님 강의 노트나 자막 붙여 넣기 (만든 문제 {mine.length}개)</small></button>
       </section>
-      <p className="fine">본문 문제 {BANK.length}개는 개역한글 히브리서로 만들고 정답이 근거 구절에 있는지 검사했습니다. 강의 내용으로 만든 문제는 들어 있지 않습니다.</p>
+      <p className="fine">본문 문제 {BANK.length - LECTURE_COUNT}개는 개역한글 히브리서로 만들고 정답이 근거 구절에 있는지 검사했습니다. 강의 문제 {LECTURE_COUNT}개는 생명의말씀선교회가 공개한 홍정현 · 이상욱 목사님의 성경아카데미 히브리서 음성을 자동으로 글로 옮겨 만들었습니다. 잘못 들은 말이 있을 수 있으니 강의에서 확인해 주세요. 두 목사님이나 선교회가 만든 앱은 아닙니다.</p>
     </main>
   );
 }

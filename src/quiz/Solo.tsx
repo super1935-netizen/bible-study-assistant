@@ -26,7 +26,7 @@ export default function Solo({ qs, onExit }: { qs: Question[]; onExit: () => voi
   const next = () => { setI(i + 1); setInp([]); };
   return (
     <main className="solo">
-      <header><button onClick={onExit}>그만하기</button><strong>{i + 1} / {qs.length}</strong><span>난이도 {q.lv}</span></header>
+      <header><button onClick={onExit}>그만하기</button><strong>{i + 1} / {qs.length}</strong><span>{q.lec?.speaker && `${q.lec.speaker} 강의 · `}난이도 {q.lv}</span></header>
       <p className="question">{q.q}</p>
       {q.k === "주" ? (
         <form key={q.id} onSubmit={(e) => { e.preventDefault(); if (!done) mark(grade(q, inp)); }}>
