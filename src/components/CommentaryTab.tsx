@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Book, Chapter, Commentary, CommentaryKo, Verse } from "../types";
+import mhkoNames from "../mhko_names.json";
 import { loadCommentary, loadCommentaryKo } from "../data";
 import { describeError, getApiKey, summarizeHenry, uncitedLines } from "../ai";
 import Markdown from "./Markdown";
@@ -78,7 +79,7 @@ export default function CommentaryTab({ book, ch, verse, onSettings }: { book: B
         </p>
         {kunit
           ? <p className="small"><b>우리말은 Claude(AI)가 헨리의 글을 간추려 옮긴 것입니다.</b> 전문 번역이 아니며 사람이 감수하지 않았습니다. 문단마다 "영어 원문"을 눌러 견주어 볼 수 있습니다.</p>
-          : <p className="small"><b>이 책의 우리말 해설은 아직 없습니다.</b> 지금은 히브리서만 우리말로 볼 수 있고, 아래는 영어 원문입니다.</p>}
+          : <p className="small"><b>이 장의 우리말 해설은 아직 없습니다.</b> 아래는 영어 원문입니다. 지금 우리말로 볼 수 있는 책: {mhkoNames.join(", ")}.</p>}
       </div>
 
       {!kunit && <HenryKorean key={`${ch.b}.${ch.c}.${verse.v}`} book={book} ch={ch} verse={verse}

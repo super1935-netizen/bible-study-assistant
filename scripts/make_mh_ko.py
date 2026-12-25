@@ -8,6 +8,7 @@ R = os.path.join(os.path.dirname(__file__), "..")
 D = os.path.join(R, "public/data")
 krv = json.load(open(f"{D}/search/krv.json", encoding="utf-8"))
 norm = lambda s: re.sub(r"[^가-힣]", "", s).replace("찌", "지")  # 개역한글의 옛 표기(-ㄹ찌어다)는 지로 맞춘다
+text = "|".join(norm("".join(v)) for bk in krv for v in bk)  # 인용은 성경 전체에서 찾는다
 bad, warn, have = [], [], {}
 for f in sorted(glob.glob(f"{R}/scripts/mh_ko/*.txt")):
     b, c = map(int, re.match(r"(\d+)_(\d+)", os.path.basename(f)).groups())
@@ -35,7 +36,6 @@ for f in sorted(glob.glob(f"{R}/scripts/mh_ko/*.txt")):
             if r < .17: warn.append(f"{b}.{c}.{i}.{j} 짧음 {r:.2f} ({len(p)}자)")
             for q in re.findall(r'"([^"]+)"', t):
                 q0 = [norm(x) for x in re.split(r"…", q)]
-                text = norm("".join(krv[b-1][c-1]))
                 if any(len(x) > 7 and x not in text for x in q0): warn.append(f"{b}.{c}.{i}.{j} 인용 확인: {q}")
         out["units"].append(un)
     bad += [f"남는 줄 {k}" for k in ko]
@@ -44,4 +44,8 @@ for f in sorted(glob.glob(f"{R}/scripts/mh_ko/*.txt")):
     have.setdefault(str(b), []).append(c)
 json.dump(have, open(os.path.join(R, "src/mhko.json"), "w"), separators=(",", ":"))
 print("\n".join(warn)); print("장", sum(map(len, have.values())), "경고", len(warn), "오류", len(bad)); print("\n".join(bad))
+# 안내 문구에 쓸 책 이름
+_names = {b["i"]: b["ko"] for b in json.load(open(f"{D}/books.json", encoding="utf-8"))}
+_have = json.load(open(os.path.join(R, "src/mhko.json"), encoding="utf-8"))
+json.dump([_names[int(b)] for b in sorted(_have, key=int)], open(os.path.join(R, "src/mhko_names.json"), "w", encoding="utf-8"), ensure_ascii=False)
 sys.exit(bool(bad))
