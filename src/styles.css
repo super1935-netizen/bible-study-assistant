@@ -149,6 +149,9 @@ summary { cursor: pointer; color: var(--blue); }
 .mh-par { line-height: 1.7; margin: 10px 0; font-size: 15px; }
 .mh-par.hit { border-left: 3px solid var(--gold); padding-left: 10px; background: color-mix(in srgb, var(--sel) 35%, transparent); }
 .henry details > summary { margin: 10px 0; }
+.mh-par > p { margin: 0; }
+.henry .mh-en > summary { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+.mh-en > p { margin: 6px 0 0; font-size: 14px; }
 
 /* 라틴어·핵심 단어 */
 .w-la { color: var(--green); font-size: 13px; }

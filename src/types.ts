@@ -56,3 +56,5 @@ export interface Book {
 }
 
 export interface Pos { b: number; c: number; v: number | null }
+/** 주석의 우리말 간추린 옮김. units와 p의 순서는 Commentary의 단락·문단 순서와 같다 */
+export interface CommentaryKo { intro: string; units: { h: string; p: string[] }[] }

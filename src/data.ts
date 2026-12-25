@@ -1,4 +1,5 @@
-import type { Book, Chapter, Commentary } from "./types";
+import mhko from "./mhko.json";
+import type { Book, Chapter, Commentary, CommentaryKo } from "./types";
 
 const base = import.meta.env.BASE_URL;
 let booksPromise: Promise<Book[]> | null = null;
@@ -58,6 +59,26 @@ export async function loadShortKeywords(strongs: string[]): Promise<Record<strin
     return p.catch(() => ({}));
   }));
   return Object.assign({}, ...parts);
+}
+
+/** 우리말 옮김이 있는 장(책 → 장 목록). scripts/make_mh_ko.py가 만든다 */
+export const hasKoreanCommentary = (b: number, c: number) => (mhko as Record<string, number[]>)[String(b)]?.includes(c) ?? false;
+
+const mhKoCache = new Map<string, Promise<CommentaryKo | null>>();
+export function loadCommentaryKo(b: number, c: number): Promise<CommentaryKo | null> {
+  if (!hasKoreanCommentary(b, c)) return Promise.resolve(null);
+  const k = `${b}/${c}`;
+  let p = mhKoCache.get(k);
+  if (!p) {
+    p = fetch(`${base}data/mhko/${k}.json`).then((r) => {
+      if (!r.ok) throw new Error("우리말 해설을 불러오지 못했습니다");
+      return r.json();
+    });
+    p.catch(() => mhKoCache.delete(k));
+    mhKoCache.set(k, p);
+  }
+  // 우리말을 못 받아도 원문은 보이게 한다
+  return p.catch(() => null);
 }
 
 const mhCache = new Map<string, Promise<Commentary>>();
