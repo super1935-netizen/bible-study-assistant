@@ -47,5 +47,13 @@ print("\n".join(warn)); print("장", sum(map(len, have.values())), "경고", len
 # 안내 문구에 쓸 책 이름
 _names = {b["i"]: b["ko"] for b in json.load(open(f"{D}/books.json", encoding="utf-8"))}
 _have = json.load(open(os.path.join(R, "src/mhko.json"), encoding="utf-8"))
-json.dump([_names[int(b)] for b in sorted(_have, key=int)], open(os.path.join(R, "src/mhko_names.json"), "w", encoding="utf-8"), ensure_ascii=False)
+def _label(b, cs):
+    """책 이름. 일부 장만 옮겼으면 장 범위를 붙인다: 사도행전(1–3, 17–20장)"""
+    if len(cs) == len(krv[b-1]): return _names[b]
+    runs = []
+    for c in sorted(cs):
+        if runs and runs[-1][1] == c - 1: runs[-1][1] = c
+        else: runs.append([c, c])
+    return f"{_names[b]}({', '.join(str(x) if x == y else f'{x}–{y}' for x, y in runs)}장)"
+json.dump([_label(int(b), _have[b]) for b in sorted(_have, key=int)], open(os.path.join(R, "src/mhko_names.json"), "w", encoding="utf-8"), ensure_ascii=False)
 sys.exit(bool(bad))
