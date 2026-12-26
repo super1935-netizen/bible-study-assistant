@@ -219,3 +219,5 @@ mark { background: #f6e3a1; color: inherit; border-radius: 3px; padding: 0 1px; 
 .base-form { margin: 4px 0 8px; }
 .base-form b { font-size: 1.05em; }
 .gb-link { text-decoration: none; font-size: 18px; padding: 6px 4px; }
+
+.update-toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 1000; padding: 12px 18px; border: 0; border-radius: 24px; background: #3b2f2a; color: #fff; font: inherit; font-weight: 600; white-space: nowrap; box-shadow: 0 4px 16px rgba(0,0,0,.3); cursor: pointer; }
